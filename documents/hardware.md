@@ -152,7 +152,7 @@ Registers at $FF5FF8-$FF5FFE (read : data, status, control, transmit ; write : t
 
 - documents/source/disk1-6 : the 99/8 system source, extracted from WHTech's "998Source Disk1-6.DSK" (PC99 track dumps) with scripts/ti99disk.py. TMS9995 assembler (XOPS, X2SUBS, X3SUBS, XMLLNK, BLWPTAB, FLTPT, INTSIM the p-code interpreter, SBOOT the p-System secondary boot, ...) and GPL (MONITOR, GSUB, PSCAN, FMEX, EDIT, GROMDSR, ...). The equates are EQUATE99 and EQUATEG. XOPS assembles to exactly the code at ROM0 >1036.
 - scripts/dis9995.py : a TMS9995 disassembler for the ROMs.
-- documents/*.pdf : the WHTech 99/8 documents with selectable text ; the original scans are in documents/whtech.
+- documents/*.pdf : the WHTech 99/8 documents with selectable text ; the original scans and the source disk images are in documents/old.
 
 ## Open questions
 
