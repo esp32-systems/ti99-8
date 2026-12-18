@@ -1,6 +1,6 @@
 # *******************************************************************************************
 #
-#       The TMS9995 emulation, checked on the host. Needs gcc, python3 and asl / p2bin.
+#       The TMS9995 emulation, checked on the host. Needs gcc, python3 and as9995 (tools/as9995, built to build/as9995).
 #
 #       make        : runs the checks (tests.py), printing each failure and a total.
 #

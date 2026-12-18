@@ -2,7 +2,7 @@
 # *******************************************************************************************
 #
 #       Name :      tests.py
-#       Purpose :   Checks of the TMS9995 emulation : each check is a short program (asl,
+#       Purpose :   Checks of the TMS9995 emulation : each check is a short program (as9995,
 #                   at $0100, ending with IDLE), run by the harness, and what it leaves is
 #                   compared with what the TMS9995 Data Manual says.
 #       Date :      18th December 2026
@@ -24,7 +24,7 @@
 #
 # *******************************************************************************************
 
-import os, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile
 
 BUILD = sys.argv[1] if len(sys.argv) > 1 else "build"
 HARNESS = os.path.join(BUILD, "harness")
@@ -145,22 +145,36 @@ TESTS = [
     ("Cycles no wait",  "a r1,r2",                          ["-nowait"], {"CY": 8 + 8}),
 ]
 
+AS9995 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "build", "as9995")
+
+def ti_syntax(line):
+    """A check's line (written for asl) in TI's syntax for as9995 : 0ffffh is >ffff, a
+    label's colon goes, word is data."""
+    line = re.sub(r"\b([0-9][0-9a-fA-F]*)[hH]\b", lambda m: ">" + m.group(1), line)
+    label = ""
+    if ":" in line.split()[0]:
+        label, line = line.split(":", 1)
+    words = line.strip().split(None, 1)
+    if words and words[0].lower() == "word":
+        words[0] = "data"
+    return "{0:7}{1}".format(label, " ".join(words))
+
 def assemble(source, folder):
-    """Assemble a check's program at $0100, IDLE added at the end ; the binary's name."""
+    """Assemble a check's program at $0100, IDLE added at the end ; the binary's name
+    ($0100-$7FFF, >FF after the program)."""
     asm = os.path.join(folder, "t.asm")
     with open(asm, "w") as f:
-        f.write("\tcpu tms9995\n\torg 100h\n")
+        f.write("       aorg >0100\n")
         for line in source.split("\n"):
-            line = line.strip()
-            if not line:
-                continue
-            f.write(line + "\n" if ":" in line.split()[0] else "\t" + line + "\n")
-        f.write("\tidle\n\tend\n")
-    subprocess.run(["asl", "-q", "-o", os.path.join(folder, "t.p"), asm], check=True,
-                   stdout=subprocess.DEVNULL, cwd=folder)
+            if line.strip():
+                f.write(ti_syntax(line.strip()) + "\n")
+        f.write("       idle\n       end\n")
+    image = os.path.join(folder, "t.img")
+    subprocess.run([AS9995, "-o", image, asm], check=True, stdout=subprocess.DEVNULL)
+    code = open(image, "rb").read()[0x100:0x8000]
     binary = os.path.join(folder, "t.bin")
-    subprocess.run(["p2bin", "-q", "-r", "$100-$7fff", os.path.join(folder, "t.p"), binary],
-                   check=True, stdout=subprocess.DEVNULL)
+    with open(binary, "wb") as f:
+        f.write(code + b"\xff" * (0x7F00 - len(code)))
     return binary
 
 def run(binary, options):

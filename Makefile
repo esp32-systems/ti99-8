@@ -37,4 +37,5 @@ list:
 	@for app in $(APPS); do echo $$app; done
 
 test: emulators
+	$(MAKE) -s -C tools/as9995
 	python3 scripts/test.py

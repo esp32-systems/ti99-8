@@ -150,5 +150,31 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         check("sound : WAV made", False)
 
+#
+#       Cartridges : the .ti8 files convertcarts.py makes in build/cartridges (the 4A dumps are
+#       not in the repository : skipped without them).
+#
+CARTS = os.path.join(ROOT, "build", "cartridges")
+
+def cartridge(start):
+    """The .ti8 whose name starts so, or None."""
+    names = sorted(n for n in os.listdir(CARTS) if n.startswith(start)) if os.path.isdir(CARTS) else []
+    return os.path.join(CARTS, names[0]) if names else None
+
+wumpus, defender, mini = cartridge("Hunt The Wumpus"), cartridge("Defender"), cartridge("Mini Memory")
+if wumpus and defender and mini:
+    text = screen(state(["-cart", wumpus, "-type", " \\p\\p"], 6000))
+    check("cartridge : GROM, its programs in the menu", '[D] FOR "HUNT THE WUMPUS"' in text, text)
+    text = screen(state(["-cart", wumpus, "-type", " \\p\\pd\\p\\p\\p\\p "], 14000))
+    check("cartridge : GROM, runs", "HUNT@THE@WUMPUS" in text and "EASY@MAZE" in text, text)
+    text = screen(state(["-cart", defender, "-type", " \\p\\p"], 6000))
+    check("cartridge : ROM only, in the menu (ROM >6000 header)", "[D] FOR DEFENDER" in text, text)
+    text = screen(state(["-cart", defender, "-type", " \\p\\pd\\p\\p\\p\\p\\p"], 16000))
+    check("cartridge : ROM, banked, runs", "PRESS FIRE TO START" in text, text)
+    text = screen(state(["-cart", mini, "-type", " \\p\\pd\\p\\p\\p\\p \\p\\pm7000\\n\\p12\\n\\p.\\n\\pm7000\\n\\p"], 26000))
+    check("cartridge : Mini Memory's RAM at >7000", "M7000 =12" in text, text)
+else:
+    print("SKIP cartridges : none in build/cartridges (scripts/convertcarts.py)")
+
 print("{0} failed".format(failures) if failures else "All passed")
 sys.exit(failures)

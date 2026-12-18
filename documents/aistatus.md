@@ -11,14 +11,18 @@ Notes for picking the work up later.
 
 ## Next
 
-- Stage 10 : cartridges (in progress, not committed). Done : scripts/convertcarts.py (268 .ti8 from old/ti994a, build/cartridges), cartridge.c (CARTLoad, CARTLoadImage), menu.c (F10 menu, F7 loader), -cart / -cartdir / -speed / -mute. Tested on the PC (2026-12-18) : Wumpus, TI Invaders, Munch-Man, Tombstone City, Car Wars, Parsec, Alpiner, Defender, Mini Memory (Easy Bug writes and reads >7000), TE II (set up screen), Editor / Assembler (its menu ; its 32K check not tried yet) all start. Parsec and Defender (bank switched) run on the board (the user played them, gamepad fire) via bootcart.h : a .ti8 as a C array, gitignored, loaded when argc is 0 (the board has no command line) ; remove it to use the F7 loader. Left : the cartridges onto the board's SD card, the F7 loader on the board, a make test check.
+- Stage 11 next : the menu and command line, control.py (plan.md). Then 12 storage, 13 speech, 14 board, 15 documents (the user asked for 10-15, 2026-12-18).
+
+## Stage 10 (cartridges, done 2026-12-18)
+
+- scripts/convertcarts.py (268 .ti8 from old/ti994a, build/cartridges), cartridge.c (CARTLoad, CARTLoadImage), menu.c (F10 menu, F7 loader), -cart / -cartdir / -speed / -mute. Tested on the PC (2026-12-18) : Wumpus, TI Invaders, Munch-Man, Tombstone City, Car Wars, Parsec, Alpiner, Defender, Mini Memory (Easy Bug writes and reads >7000), TE II (set up screen), Editor / Assembler (its menu ; its 32K check not tried yet) all start. Parsec and Defender (bank switched) run on the board (the user played them, gamepad fire) via bootcart.h : a .ti8 as a C array, gitignored, loaded when argc is 0 (the board has no command line) ; remove it to use the F7 loader. Left for stage 11 : the cartridges onto the board's SD card (control.py), the F7 loader on the board. make test : 5 cartridge checks (Wumpus menu and play, Defender listed and plays, Mini Memory RAM).
 
 ## Stages 5-9 (done 2026-12-18 : the 9901, keyboard, VDP, GROMs, sound, start up)
 
 - machine/apps/ti99_8 : tms9901.c (the 9901 : interrupts, timer, ports ; the keyboard matrix from the PC's keys by position, the arrows / backspace / escape / delete / insert as FCTN keys, CAPS LOCK as ALPHA LOCK ; gamepads as joysticks), grom.c (the four libraries ; VAQUERRO's dead times, GROM 15 and VDP 22 cycles), video.c (the VDP ports, the picture doubled to 640 x 480, the TMS9918 colours, the SN76496 as the sound source, the frame : 262 lines, 313 with -50hz), hexbus.c (OSO with nothing on the bus : a write is taken at once, nothing answers ; without it the ROM waits for HSKWT for ever). main.c runs a line (171 cycles) at a time.
 - Library parts : vdp (old/eloise6309's V9958, VRAM in PSRAM on the board when internal RAM has no 128K left : it has not), sn76496 (new).
 - -type <text> (\\n ENTER, \\p a second) presses keys by position ; -state adds the VDP registers, the screen as text (ROWnn), the GROM addresses, the sound registers, the last 64 PCs (TRACE).
-- make test : title, menu, Extended BASIC II (193529 bytes free with the expansion RAM) running a typed program, CALL SOUND at 440Hz : all pass. The TMS9995 checks still need asl.
+- make test : title, menu, Extended BASIC II (193529 bytes free with the expansion RAM) running a typed program, CALL SOUND at 440Hz : all pass. The TMS9995 checks are assembled with as9995 (no asl needed, 2026-12-18).
 - On the board : full speed, 40% busy, could reach 6.5 MHz. The user saw it boot and beep normally on HDMI (2026-12-18).
 - The keyboard scan in the ROM reads only INT7-INT10 for keys (hardware.md had 5 rows) ; INT6 is the joystick fire.
 
