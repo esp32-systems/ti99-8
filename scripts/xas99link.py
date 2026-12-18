@@ -61,9 +61,17 @@ def definitions(placed):
     """Every DEF : name -> address, from the objects (tag 5 relocatable, 6 absolute)."""
     found = {}
     for name, module, address in placed:
-        text = open(module, encoding="latin-1").read()
-        for tag, value, symbol in re.findall(r"([56])([0-9A-F]{4})(.{6})", text):
-            found[symbol.strip()] = int(value, 16) + (address if tag == "5" else 0)
+        text = open(module, encoding="latin-1").read().replace("\n", "")
+        for record in (text[k:k + 80] for k in range(0, len(text), 80)):               # 80 column records.
+            k = 0
+            while k < len(record):
+                tag = record[k]
+                if tag in "F: ":                                                    # The end of the record.
+                    break
+                length = {"0": 12, "3": 10, "4": 10, "5": 10, "6": 10}.get(tag, 4)
+                if tag in "56":
+                    found[record[k + 5:k + 11].strip()] = int(record[k + 1:k + 5], 16) + (address if tag == "5" else 0)
+                k += 1 + length
     return found
 
 def references_at_0(image, origin, placed, listings):
