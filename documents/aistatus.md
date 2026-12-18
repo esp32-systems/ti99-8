@@ -4,14 +4,23 @@ Notes for picking the work up later.
 
 ## Where things are (2026-12-18)
 
-- plan.md : 16 stages ; stages 1-3 done (2026-12-18). A local git repository (no remote : the user said not to worry about a repository yet). hardware.md : the hardware as learnt so far.
+- plan.md : 16 stages ; stages 1-4 done (2026-12-18). The repository is on Codeberg (codeberg.org/paulscottrobson/ti99-8, branch main). documents/old (the scans, the disk images) and documents/text (the proofread sources) were deleted (fc4794c) : they are in the git history ; the marked up sources of the typeset manuals are kept in /aux/claude/ti99-8-text. hardware.md : the hardware as learnt so far.
 - documents/notes.md : the user's brief. documents/roms : the ROMs (MAME's ti99_8 set unpacked, 27 files, listed in hardware.md).
 - Sources read : MAME master, src/mame/ti/ti99_8.cpp and src/devices/bus/ti99/internal/998board.cpp / .h (read in full) ; Ninerpedia's TI-99/8 page (an overview : no maps or ports). The WHTech 99/8 documents (converted in documents/, the original scans and disk images in documents/old) and the 99/8 source disks (rom-source).
 - Seen in the ROMs : rom0.u4's reset vector is WP $83E0, PC $0D2A (4A mode, the scratchpad workspace) ; rom1.u25 has the keyboard tables and the 4A's equate names (VSBW, KSCAN, DSRLNK...).
 
 ## Next
 
-- Stage 4 : memory. The logical decoders for both modes, the SRAM, the mapper (load / save files, the adder, protection flags read at $8810 / $F870), the physical decoder (DRAM 64K + 128K expansion, ROM1, the cartridge window, the Pascal ROM), the dead times for GROM (5.6us) and VDP (8us).
+- Stage 5 : the TMS9901 and the keyboard. It takes over CRU bits 20 / 21 (CRUS, PTGEN*) from memory.c, and MEMViolation() goes to its INT1.
+
+## Stage 4 (memory, done 2026-12-18)
+
+- machine/apps/ti99_8 : machine.h, memory.c (documents/memory.md), roms.c (scripts/makeroms.py : ROM0, ROM1, the Pascal ROM ; the GROMs and speech ROMs come with their stages). main.c runs ROM0 through it ; -noexpansion, -state <file> (the CPU, the map and the SRAM at the end, for the checks).
+- test/ : 73 checks of the decoders, the mapper, protection, CRU $2702, and the page table against the decoders ; make test also checks the start up (map file 0, XOP 4,5's top of memory $030000 / $010000).
+- MAME's 998board.cpp is in /aux/claude/old (the user, 2026-12-18). Settled from it and the mapper's decode equation : the 4A mode SRAM is $8000-$87FF (XOP 5's workspace is $8410), sound decoded first.
+- Speed on the board : full speed, 34% busy, could reach 7.75 MHz (documents/memory.md).
+- The VAQUERRO dead times (GROM 5.6us, VDP 8us) are left to stages 6 and 7.
+- After the reinstall : asl / p2bin (Macroassembler AS) are not installed, so the TMS9995 checks (machine/library/tms9995/test) cannot run ; and the emulator's CMake cache named /usr/bin/gmake (gone) : machine/apps/ti99_8/build/emulator was deleted to make it again.
 
 ## Stage 3 (ROM study, done 2026-12-18)
 

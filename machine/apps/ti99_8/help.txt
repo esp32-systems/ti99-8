@@ -1,1 +1,2 @@
-  (none yet : the machine is not written. This build shows the TMS9918 colours and beeps.)
+  -noexpansion     no 128K expansion RAM ($010000-$02FFFF) : the 64K DRAM only
+  -state <file>    write the CPU, the map and the SRAM to a file at the end (for the checks)

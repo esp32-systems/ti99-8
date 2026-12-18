@@ -27,7 +27,7 @@ The 9901's P4 (CRU bit 20, "CRUS") chooses the logical decoding. Reset sets it :
 | --- | --- |
 | $0000-$1FFF | ROM0 (8K). Reset vector : WP $83E0, PC $0D2A (seen in rom0.u4). |
 | $2000-$7FFF | Through the mapper (DRAM, ROM1, cartridge...). |
-| $8000-$87FF | SRAM 2K. $8000-$81FF the map files, $8300-$83FF the scratchpad (PAD). |
+| $8000-$87FF | SRAM 2K. $8000-$81FF the map files, $8300-$83FF the scratchpad (PAD), $8410 XOP 5's workspace. A write to $8400 is the sound chip's (documents/memory.md). |
 | $8400 | Sound, write. |
 | $8800 / $8802 | VDP read data / status. |
 | $8810-$881E | Mapper port (even addresses, mask $FFF1). |

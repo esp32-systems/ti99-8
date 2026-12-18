@@ -2,10 +2,10 @@
 // *******************************************************************************************
 //
 //      Name :      main.c
-//      Purpose :   The TI-99/8 application. Stages 1-2 (the framework and the CPU) : the 16
-//                  TMS9918 colours as bars and a 1kHz beep (the display and the sound), and
-//                  the TMS9995 running a benchmark loop at the TI-99/8's speed, with the
-//                  debugger (F6), logging the speed it reaches and how much it could.
+//      Purpose :   The TI-99/8 application. Stage 4 : the TMS9995 runs ROM0 through the
+//                  memory (memory.c), at the TI-99/8's speed, with the debugger (F6),
+//                  logging the speed it reaches and how much it could. The picture and
+//                  sound are still stage 1's : the 16 TMS9918 colours as bars, a 1kHz beep.
 //      Date :      18th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -16,42 +16,41 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "ti99_8.h"
+#include <stdio.h>
+#include <stdlib.h>
 
-#define CPU_CLOCK_HZ    (10738635 / 4)                                              // CLKOUT : the crystal / 4.
-#define CPU_CLOCK_KHZ   ((CPU_CLOCK_HZ + 500) / 1000)
+#include "machine.h"
+
 #define CPU_SLICE       (1000)                                                      // Cycles run at a time.
 
-static uint8_t memory[0x10000];                                                     // 64K of RAM, for now.
-
-#define CPU_READ(a)             (memory[(uint16_t)(a)])
-#define CPU_WRITE(a,d)          (memory[(uint16_t)(a)] = (d))
-#define CPU_READ_WORD(a)        ((uint16_t)((memory[(uint16_t)(a)] << 8) | memory[(uint16_t)((a)+1)]))
+#define CPU_READ(a)             MEMReadFast((uint16_t)(a))
+#define CPU_WRITE(a,d)          MEMWriteFast((uint16_t)(a),(uint8_t)(d))
+#define CPU_PEEK(a)             MEMPeek((uint16_t)(a))
 #define CPU_CRU_IN(bit)         (1)
-#define CPU_CRU_OUT(bit,value)  {}
+#define CPU_CRU_OUT(bit,value)  MEMCRUWrite((bit),(value) != 0)
+#define CPU_TRAP(pc)            ((mem.protectPages != 0 || mem.resetRequest) ? MEMTrap(pc) : false)
 
 #include "cpu_execute.h"
 
-//
-//      The benchmark, at $0100 (asl) : a loop of the usual instructions.
-//
-//      start:  li r1,>2000 / li r2,>3000 / li r3,256
-//      lp:     mov *r1+,*r2+ / movb @>1000(r3),r4 / a r4,r5 / sla r5,1 / ci r3,0 / dec r3 / jne lp
-//              bl @sub / jmp start
-//      sub:    inct r6 / b *r11
-//
-static const uint8_t bench[] = {
-    0x02,0x01,0x20,0x00,0x02,0x02,0x30,0x00,0x02,0x03,0x01,0x00,
-    0xCC,0xB1,0xD1,0x23,0x10,0x00,0xA1,0x44,0x0A,0x15,0x02,0x83,
-    0x00,0x00,0x06,0x03,0x16,0xF7,0x06,0xA0,0x01,0x24,0x10,0xEE,
-    0x05,0xC6,0x04,0x5B
-};
-
+/**
+ * @brief      Power on : the memory cleared, the CPU from ROM0's reset vector.
+ */
 static void ResetMachine(void) {
-    memset(memory,0,sizeof(memory));
-    memory[0] = 0x83;memory[1] = 0x00;memory[2] = 0x01;memory[3] = 0x00;           // WP $8300, PC $0100
-    memcpy(memory + 0x0100,bench,sizeof(bench));
+    MEMReset(true);
     CPUReset();
+}
+
+/**
+ * @brief      -state <file> : the machine's state at the end, for the checks (scripts/test.py).
+ */
+static void WriteState(const char *fileName) {
+    FILE *f = fopen(fileName,"w");
+    if (f == NULL) return;
+    fprintf(f,"PC %04X\nWP %04X\nST %04X\nCRUS %d\nPTGEN %d\nCYCLES %llu\n",tms9995.pc,tms9995.wp,tms9995.st,
+            mem.crus,mem.ptgen,(unsigned long long)tms9995.totalCycles);
+    for (int i = 0;i < 16;i++) fprintf(f,"MAP%X %08X\n",i,(unsigned)mem.map[i]);
+    for (int i = 0;i < SRAM_SIZE;i += 2) fprintf(f,"SRAM%03X %02X%02X\n",i,mem.sram[i],mem.sram[i+1]);
+    fclose(f);
 }
 
 //
@@ -116,7 +115,14 @@ int MAINPROGRAM(int argc,char *argv[]) {
     KBDInitialise();                                                                // The keyboard
     HIDInitialise();                                                                // The mouse and gamepads
     DSPInitialise();                                                                // Start drawing the video.
-    LOG("TI-99/8 : stages 1-2, colour bars, a beep, the TMS9995 benchmark.");
+    LOG("TI-99/8 : stage 4, the memory : ROM0 boots as far as it can without the GROMs.");
+    const char *stateFile = NULL;
+    bool expansion = true;
+    for (int i = 1;i < argc;i++) {
+        if (strcmp(argv[i],"-noexpansion") == 0) expansion = false;                  // -noexpansion : 64K DRAM only
+        if (strcmp(argv[i],"-state") == 0 && i+1 < argc) stateFile = argv[i+1];      // -state <file> : at the end
+    }
+    MEMSetExpansion(expansion);
     ResetMachine();
     #ifdef CPU_DEBUGGER
     DBGSetResetHandler(ResetMachine);                                               // F1 resets everything.
@@ -143,5 +149,6 @@ int MAINPROGRAM(int argc,char *argv[]) {
             reportTime += ms;reportCycles = tms9995.totalCycles;busyMicroseconds = 0;
         }
     }
+    if (stateFile != NULL) WriteState(stateFile);
     return 0;
 }

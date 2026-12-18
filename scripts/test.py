@@ -14,6 +14,8 @@
 #
 #       Stage 1 (the framework) : the check application's colour bars and beep.
 #       Stage 2 (the CPU) : the TMS9995 instruction checks (machine/library/tms9995/test).
+#       Stage 4 (the memory) : the decoder and mapper checks (machine/apps/ti99_8/test), and
+#       ROM0's start up : the map it loads, the top of memory it finds.
 #
 # *******************************************************************************************
 
@@ -86,6 +88,32 @@ cpu = subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "machine", "library
                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 report = cpu.stdout.decode(errors="replace").strip().split("\n")
 check("TMS9995 : instruction checks (" + report[-1] + ")", cpu.returncode == 0, "\n".join(report[-10:]))
+
+memory = subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "machine", "apps", "ti99_8", "test")],
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+report = memory.stdout.decode(errors="replace").strip().split("\n")
+check("memory : decoder and mapper checks (" + report[-1] + ")", memory.returncode == 0, "\n".join(report[-10:]))
+
+def state(args):
+    """Run ROM0 for a second ; the -state file as a dictionary."""
+    with tempfile.TemporaryDirectory() as tmp:
+        name = os.path.join(tmp, "state.txt")
+        run(["-state", name] + args, 1000)
+        if not os.path.exists(name):
+            return {}
+        return dict(line.split() for line in open(name) if line.strip())
+
+POWER_UP_MAP = ["00FF0000", "00FF0000", "00000800", "00001800", "00FF4000", "00FF5000", "00FF6000", "00FF7000",
+                "00FF0000", "00FF0000", "00002800", "00003800", "00004800", "00005800", "00006800", "00007800"]
+s = state([])
+check("start up : map file 0 loaded (ROM0 >0C0E)", [s.get("MAP%X" % i) for i in range(16)] == POWER_UP_MAP,
+      str([s.get("MAP%X" % i) for i in range(16)]))
+check("start up : 4A mode", s.get("CRUS") == "1")
+top = s.get("SRAM420", "") + s.get("SRAM422", "")                                  # XOP 5's R8, R9 (WP >8410)
+check("start up : XOP 4,5 finds the top of memory, $030000", top == "00030000", top)
+s = state(["-noexpansion"])
+top = s.get("SRAM420", "") + s.get("SRAM422", "")
+check("start up : -noexpansion, $010000", top == "00010000", top)
 
 print("{0} failed".format(failures) if failures else "All passed")
 sys.exit(failures)
