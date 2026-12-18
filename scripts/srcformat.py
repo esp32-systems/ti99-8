@@ -275,6 +275,23 @@ def folder_of(name):
     """The folder of a file (its TI name) : other/ if it is in no ROM here."""
     return FOLDER.get(name, "other")
 
+#
+#       Corrections made to the reformatted source, where TI's own would not assemble as it
+#       stands : (old, new) replaced in the file. TI's assembler cut names to 6 characters,
+#       so FMEX's C$WRITE was C$WRIT (I/O code 3) to it ; names here are not cut.
+#
+CORRECTIONS = {
+    "grom2/fmex.gpl": [("C$Write", "C$Writ")],
+}
+
+def corrected(path, text):
+    """The reformatted text with its CORRECTIONS made."""
+    for old, new in CORRECTIONS.get(path, []):
+        if old not in text:
+            raise ValueError("%s : no %s to correct" % (path, old))
+        text = re.sub(r"(?<![\w$])" + re.escape(old) + r"(?![\w$])", new, text)
+    return text
+
 def tree(archive):
     """{ folder/name.ext : (original text, formatted text) } from the archive."""
     out = {}
@@ -296,7 +313,7 @@ def check(archive, directory):
     errors = 0
     for path, (original, formatted) in tree(archive).items():
         here = open(os.path.join(directory, path), encoding="latin-1").read()
-        if here != formatted:
+        if here != corrected(path, formatted):
             print("not the archive reformatted : " + path); errors += 1
         if path.endswith(".txt"):
             continue
@@ -316,7 +333,7 @@ def main():
         for path, (original, formatted) in tree(sys.argv[2]).items():
             target = os.path.join(sys.argv[3], path)
             os.makedirs(os.path.dirname(target), exist_ok=True)
-            open(target, "w", encoding="latin-1").write(formatted)
+            open(target, "w", encoding="latin-1").write(corrected(path, formatted))
     elif sys.argv[1] == "--check":
         sys.exit(1 if check(sys.argv[2], sys.argv[3]) else 0)
     else:
