@@ -102,7 +102,9 @@ The 9901 :
 | --- | --- |
 | INT1 (bit 1) | The PEB's interrupt (and mapper violations). |
 | INT2 (bit 2) | The VDP's interrupt. |
-| INT6-INT10 | Keyboard rows (or the joystick : INT6 bit 0, INT7 bit 4, INT8 bit 1, INT9 bit 2, INT10 bit 3). |
+| INT6 | Joystick fire (columns 14, 15). |
+| INT7-INT10 | Keyboard rows : ROM0's scan (INTSIM Kscan) reads 4 bits from INT7. Joysticks : up, left, right, down. |
+| INT3 | The 9901's timer. |
 | INT11 | Cassette in. |
 | P0-P3 | Keyboard column, 0-13 ; 14 and 15 are joysticks 1 and 2. |
 | P4 (bit 20) | CRUS : 1 4A mode, 0 native. |
@@ -111,7 +113,7 @@ The 9901 :
 
 The July 1983 Armadillo specification (3.25.3) lists a different early layout (INT5 expansion box connected, INT6 joystick fire, four keyboard rows, INT12 an ID bit, P7 speed control) ; MAME's layout, from the real machine, is used here.
 
-The 9901's interrupt goes to the TMS9995's INT1. Nothing else is wired to the CPU's interrupts (INT4, NMI) in MAME. The keyboard (50 or 54 keys : the sources differ) is 14 columns of 5 rows, scanned by software ; Alpha Lock is column 0, row 4. rom1.u25 has the key tables (1qaz2wsx...).
+The 9901's interrupt goes to the TMS9995's INT1. Nothing else is wired to the CPU's interrupts (INT4, NMI) in MAME. The keyboard is 14 columns (P0-P3) of 4 rows (INT7-INT10), scanned by ROM0 (INTSIM's Kscan, its table Rkeytb) : column 0 is SHIFT (INT7), CTRL (INT8), FCTN (INT9), ALPHA LOCK (INT10, a plain key : the ROM toggles the lock) ; columns 1-13 hold 1qaz 2wsx 3edc 4rfv 5tgb 6yhn 7ujm 8ik, 9ol. 0p;/ =[' (the second SHIFT) -] ENTER SPACE, \` (from INT10 to INT7). Columns 14 and 15 are the joysticks.
 
 ## Timing and wait states
 

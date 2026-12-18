@@ -2,10 +2,10 @@
 // *******************************************************************************************
 //
 //      Name :      main.c
-//      Purpose :   The TI-99/8 application. Stage 4 : the TMS9995 runs ROM0 through the
-//                  memory (memory.c), at the TI-99/8's speed, with the debugger (F6),
-//                  logging the speed it reaches and how much it could. The picture and
-//                  sound are still stage 1's : the 16 TMS9918 colours as bars, a 1kHz beep.
+//      Purpose :   The TI-99/8 application : the TMS9995 with the memory (memory.c), the
+//                  9901 and keyboard (tms9901.c), the GROMs (grom.c), the VDP and the sound
+//                  chip (video.c), run a scan line at a time at the TI-99/8's speed, with
+//                  the debugger (F6). It logs the speed it reaches and how much it could.
 //      Date :      18th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -21,22 +21,35 @@
 
 #include "machine.h"
 
-#define CPU_SLICE       (1000)                                                      // Cycles run at a time.
-
 #define CPU_READ(a)             MEMReadFast((uint16_t)(a))
 #define CPU_WRITE(a,d)          MEMWriteFast((uint16_t)(a),(uint8_t)(d))
 #define CPU_PEEK(a)             MEMPeek((uint16_t)(a))
-#define CPU_CRU_IN(bit)         (1)
-#define CPU_CRU_OUT(bit,value)  MEMCRUWrite((bit),(value) != 0)
-#define CPU_TRAP(pc)            ((mem.protectPages != 0 || mem.resetRequest) ? MEMTrap(pc) : false)
+#define CPU_CRU_IN(bit)         (((bit) < 32) ? T9901Read(bit) : true)
+#define CPU_CRU_OUT(bit,value)  CRUWrite((bit),(value) != 0)
+#define CPU_TRAP(pc)            (pcTrace[pcTraceNext++ & 63] = (pc),                                    \
+                                    (mem.protectPages != 0 || mem.resetRequest) ? MEMTrap(pc) : false)
+
+static uint16_t pcTrace[64];                                                        // The last 64 instructions (-state).
+static uint32_t pcTraceNext = 0;
+
+/**
+ * @brief      A CRU bit written : the 9901, or the bits memory.c decodes.
+ */
+static inline void CRUWrite(uint16_t bit,bool value) {
+    if (bit < 32) T9901Write(bit,value); else MEMCRUWrite(bit,value);
+}
 
 #include "cpu_execute.h"
 
 /**
- * @brief      Power on : the memory cleared, the CPU from ROM0's reset vector.
+ * @brief      Power on : the memory cleared, the chips reset, the CPU from ROM0's reset vector.
  */
 static void ResetMachine(void) {
     MEMReset(true);
+    T9901Reset();
+    GROMReset();
+    HEXReset();
+    VIDReset();
     CPUReset();
 }
 
@@ -50,83 +63,70 @@ static void WriteState(const char *fileName) {
             mem.crus,mem.ptgen,(unsigned long long)tms9995.totalCycles);
     for (int i = 0;i < 16;i++) fprintf(f,"MAP%X %08X\n",i,(unsigned)mem.map[i]);
     for (int i = 0;i < SRAM_SIZE;i += 2) fprintf(f,"SRAM%03X %02X%02X\n",i,mem.sram[i],mem.sram[i+1]);
+    for (int i = 0;i < 8;i++) fprintf(f,"VR%d %02X\n",i,VIDGetRegister(i));
+    fprintf(f,"TRACE");
+    for (int i = 0;i < 64;i++) fprintf(f," %04X",pcTrace[(pcTraceNext + i) & 63]);
+    fprintf(f,"\n");
+    for (int i = 0;i < GROM_LIBRARIES;i++) fprintf(f,"GROM%d %04X\n",i,gromLibrary[i].address);
+    char text[48];
+    for (int i = 0;i < 24;i++) { VIDScreenText(i,text);fprintf(f,"ROW%02d %s\n",i,text); }
+    for (int i = 0;i < 4;i++) fprintf(f,"SOUND%d %03X %X\n",i,i < 3 ? SN76GetTone(i) : 0,SN76GetVolume(i));
     fclose(f);
 }
 
 //
-//      The TMS9918 colours as $0RGB (0, transparent, shown as black). 16 is black, outside
-//      the picture.
+//      -type <text> : keys pressed, one at a time, from 3s after the start ; "\n" is ENTER,
+//      "\p" a second's pause.
+//      Each is held for 6 frames, then up for 6 (45 after ENTER) ; SHIFT goes down first.
 //
-static const uint16_t palette[OUT_COLOURS] = {
-    0x000,0x000,0x2C4,0x5D7,0x55E,0x77F,0xD54,0x4EF,
-    0xF55,0xF77,0xDC5,0xEC8,0x2B3,0xC5B,0xCCC,0xFFF,
-    0x000
-};
+static const char *typing = NULL;
+static int typeTimer = 180;
 
-/**
- * @brief      Line y : 16 bars of 40 pixels, colours 0-15 ; the bottom quarter in reverse.
- */
-static void RenderLine(int y,uint8_t *pixels) {
-    for (int x = 0;x < OUT_VIDEO_WIDTH;x++) {
-        int bar = x / (OUT_VIDEO_WIDTH / 16);
-        pixels[x] = (uint8_t)(y >= OUT_VIDEO_HEIGHT * 3 / 4 ? 15 - bar : bar);
+static void TypeNext(void) {
+    static int column = -1,bit = 0,stage = 0;                                       // Stage 1 : SHIFT down, 2 : the key.
+    static bool shift = false,enter = false;
+    if (stage == 1) { T9901ForceKeys(column,(uint16_t)(1 << bit));stage = 2;typeTimer = 6;return; }
+    if (stage == 2) {                                                               // Let go.
+        T9901ForceKeys(column,0);T9901ForceKeys(0,0);
+        stage = 0;typeTimer = enter ? 45 : 6;return;
     }
+    if (typing == NULL || *typing == '\0') return;
+    char ch = *typing++;
+    if (ch == '\\' && *typing == 'p') { typing++;typeTimer = 60;return; }       // \p : a second's pause.
+    if (ch == '\\' && *typing == 'n') { ch = '\n';typing++; }
+    if (!T9901FindKey(ch,&column,&bit,&shift)) return;
+    enter = (ch == '\n');
+    if (shift) { T9901ForceKeys(0,1 << 7);stage = 1;typeTimer = 2;return; }       // SHIFT first.
+    T9901ForceKeys(column,(uint16_t)(1 << bit));
+    stage = 2;typeTimer = 6;
 }
-
-static uint16_t GetPalette(int index) {
-    return (index >= 0 && index < OUT_COLOURS) ? palette[index] : 0;
-}
-
-static uint32_t PaletteVersion(void) {
-    return 1;
-}
-
-static const OUTVIDEOSOURCE videoSource = { RenderLine,GetPalette,PaletteVersion };
-
-//
-//      The sound : a 1kHz square wave for the first half second.
-//
-static int sampleRate = 44100;
-static uint32_t sampleCount = 0;
-
-static void SoundReset(void) {
-    sampleCount = 0;
-}
-
-static void SoundSetRate(int rate) {
-    sampleRate = rate;
-}
-
-static void SoundGetSample(int16_t *left,int16_t *right) {
-    int16_t s = 0;
-    if (sampleRate > 0 && sampleCount < (uint32_t)sampleRate / 2) {
-        s = ((sampleCount * 2000 / sampleRate) & 1) ? 6000 : -6000;
-        sampleCount++;
-    }
-    *left = *right = s;
-}
-
-static const OUTSOUNDSOURCE soundSource = { SoundReset,SoundSetRate,SoundGetSample };
 
 int MAINPROGRAM(int argc,char *argv[]) {
-    OUTSetVideoSource(&videoSource);
-    OUTSetSoundSource(&soundSource);
+    const char *stateFile = NULL;
+    bool expansion = true,fiftyHz = false;
+    for (int i = 1;i < argc;i++) {
+        if (strcmp(argv[i],"-noexpansion") == 0) expansion = false;                  // -noexpansion : 64K DRAM only
+        if (strcmp(argv[i],"-state") == 0 && i+1 < argc) stateFile = argv[i+1];      // -state <file> : at the end
+        if (strcmp(argv[i],"-50hz") == 0) fiftyHz = true;                            // -50hz : the TMS9129
+        if (strcmp(argv[i],"-type") == 0 && i+1 < argc) typing = argv[i+1];          // -type <text> : keys to press
+    }
+    VIDInitialise(fiftyHz);                                                         // The picture and the sound.
     SNDInitialise();                                                                // The sound output
     KBDInitialise();                                                                // The keyboard
     HIDInitialise();                                                                // The mouse and gamepads
     DSPInitialise();                                                                // Start drawing the video.
-    LOG("TI-99/8 : stage 4, the memory : ROM0 boots as far as it can without the GROMs.");
-    const char *stateFile = NULL;
-    bool expansion = true;
-    for (int i = 1;i < argc;i++) {
-        if (strcmp(argv[i],"-noexpansion") == 0) expansion = false;                  // -noexpansion : 64K DRAM only
-        if (strcmp(argv[i],"-state") == 0 && i+1 < argc) stateFile = argv[i+1];      // -state <file> : at the end
-    }
+    LOG("TI-99/8 : stages 5-9 : the 9901, the keyboard, the VDP, the GROMs and the sound.");
     MEMSetExpansion(expansion);
+    GROMInitialise();
+    HEXInitialise();
     ResetMachine();
     #ifdef CPU_DEBUGGER
     DBGSetResetHandler(ResetMachine);                                               // F1 resets everything.
     #endif
+    int lines = VIDFrameLines();
+    int32_t lineCycles = (int32_t)(((int64_t)CPU_CLOCK_HZ << 8) / (lines * (fiftyHz ? 50 : 60)));   // * 256
+    int32_t lineDebt = 0;                                                           // Cycles owed to this line, * 256.
+    int line = 0;
     uint32_t lastClock = COMClock();
     int32_t budget = 0;
     uint32_t reportTime = COMClock();                                               // Every 5s, the speed (the log).
@@ -137,7 +137,20 @@ int MAINPROGRAM(int argc,char *argv[]) {
         lastClock = now;
         if (budget > 20 * CPU_CLOCK_KHZ) budget = 20 * CPU_CLOCK_KHZ;               // No catching up after a stall.
         uint64_t start = COMClockMicroseconds();
-        while (budget > 0 && COMAppRunning()) budget -= CPUExecute(CPU_SLICE);
+        while (budget > 0 && COMAppRunning()) {                                     // A line at a time.
+            lineDebt += lineCycles;
+            int run = CPUExecute(lineDebt >> 8);
+            lineDebt -= run << 8;
+            budget -= run;
+            T9901Clock(run);
+            T9901SetInput(1,MEMViolation());
+            VIDEndLine(line);
+            if (++line == lines) {                                                  // A frame : the keys.
+                line = 0;
+                T9901ScanKeyboard();
+                if (typing != NULL && --typeTimer <= 0) TypeNext();
+            }
+        }
         busyMicroseconds += COMClockMicroseconds() - start;
         COMUpdate();                                                                // Display, USB, keys.
         if (COMClock() - reportTime >= 5000) {

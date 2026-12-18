@@ -12,10 +12,13 @@
 #       make test (at the top) builds the emulator and runs this. Each check prints PASS or
 #       FAIL ; the exit code is the number that failed.
 #
-#       Stage 1 (the framework) : the check application's colour bars and beep.
 #       Stage 2 (the CPU) : the TMS9995 instruction checks (machine/library/tms9995/test).
 #       Stage 4 (the memory) : the decoder and mapper checks (machine/apps/ti99_8/test), and
 #       ROM0's start up : the map it loads, the top of memory it finds.
+#       Stages 5-9 (the 9901 and keyboard, the VDP, the GROMs, the sound, the start up) : the
+#       title screen, the menu, Extended BASIC II running a program typed in (-type), and
+#       CALL SOUND's tone. The screen is read as text (-state's ROWnn) and its colours from
+#       -screenshot.
 #
 # *******************************************************************************************
 
@@ -64,26 +67,6 @@ def frequency(name):
     seconds = len(part) / rate
     return rises / seconds, seconds
 
-with tempfile.TemporaryDirectory() as tmp:
-    bmp, wav = os.path.join(tmp, "bars.bmp"), os.path.join(tmp, "beep.wav")
-    result = run(["-screenshot", bmp, "-wav", wav])
-    check("framework : runs and stops", result.returncode == 0, result.stdout.decode(errors="replace")[-200:])
-    if os.path.exists(bmp):
-        width, height, pixel = read_bmp(bmp)
-        top = [pixel(width * (2 * i + 1) // 32, height // 4) for i in range(16)]
-        bottom = [pixel(width * (2 * i + 1) // 32, height * 7 // 8) for i in range(16)]
-        check("framework : 16 bars, 2-15 different", len(set(top[2:])) == 14, str(top))
-        check("framework : white bar 15, black bar 1", top[15] == (255, 255, 255) and top[1] == (0, 0, 0), str(top))
-        check("framework : bottom quarter reversed", bottom == top[::-1], str(bottom))
-    else:
-        check("framework : screenshot made", False)
-    if os.path.exists(wav):
-        hz, seconds = frequency(wav)
-        check("framework : 1kHz beep", 950 < hz < 1050, "{0:.0f}Hz".format(hz))
-        check("framework : beep half a second", 0.45 < seconds < 0.55, "{0:.2f}s".format(seconds))
-    else:
-        check("framework : WAV made", False)
-
 cpu = subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "machine", "library", "tms9995", "test")],
                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 report = cpu.stdout.decode(errors="replace").strip().split("\n")
@@ -94,26 +77,78 @@ memory = subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "machine", "apps
 report = memory.stdout.decode(errors="replace").strip().split("\n")
 check("memory : decoder and mapper checks (" + report[-1] + ")", memory.returncode == 0, "\n".join(report[-10:]))
 
-def state(args):
-    """Run ROM0 for a second ; the -state file as a dictionary."""
+def state(args, ms=300, screenshot=None, wav=None):
+    """Run the machine (0.3s : the start up) ; the -state file as a dictionary (the rest of each line after its name)."""
     with tempfile.TemporaryDirectory() as tmp:
         name = os.path.join(tmp, "state.txt")
-        run(["-state", name] + args, 1000)
+        extra = (["-screenshot", screenshot] if screenshot else []) + (["-wav", wav] if wav else [])
+        run(["-state", name] + extra + args, ms)
         if not os.path.exists(name):
             return {}
-        return dict(line.split() for line in open(name) if line.strip())
+        return dict((line.rstrip("\n") + " ").split(" ", 1) for line in open(name) if line.strip())
+
+def screen(s):
+    """The screen's text, a line a row."""
+    return "\n".join(s.get("ROW%02d" % i, "").rstrip() for i in range(24))
 
 POWER_UP_MAP = ["00FF0000", "00FF0000", "00000800", "00001800", "00FF4000", "00FF5000", "00FF6000", "00FF7000",
                 "00FF0000", "00FF0000", "00002800", "00003800", "00004800", "00005800", "00006800", "00007800"]
 s = state([])
+s = {k: v.strip() for k, v in s.items()}
 check("start up : map file 0 loaded (ROM0 >0C0E)", [s.get("MAP%X" % i) for i in range(16)] == POWER_UP_MAP,
       str([s.get("MAP%X" % i) for i in range(16)]))
 check("start up : 4A mode", s.get("CRUS") == "1")
 top = s.get("SRAM420", "") + s.get("SRAM422", "")                                  # XOP 5's R8, R9 (WP >8410)
 check("start up : XOP 4,5 finds the top of memory, $030000", top == "00030000", top)
-s = state(["-noexpansion"])
+s = {k: v.strip() for k, v in state(["-noexpansion"]).items()}
 top = s.get("SRAM420", "") + s.get("SRAM422", "")
 check("start up : -noexpansion, $010000", top == "00010000", top)
+
+with tempfile.TemporaryDirectory() as tmp:
+    bmp = os.path.join(tmp, "title.bmp")
+    s = state([], 4000, screenshot=bmp)
+    text = screen(s)
+    check("title : TEXAS INSTRUMENTS COMPUTER", "TEXAS INSTRUMENTS" in text and "COMPUTER" in text, text)
+    check("title : READY-PRESS ANY KEY TO BEGIN", "READY-PRESS ANY KEY TO BEGIN" in text, text)
+    check("title : version 3.0", "TEXAS INSTRUMENTS  3.0" in text, text)
+    if os.path.exists(bmp):
+        width, height, pixel = read_bmp(bmp)
+        check("title : cyan backdrop (colour 7)", pixel(4, 4) == (0x44, 0xEE, 0xFF), str(pixel(4, 4)))
+        bars = [pixel(64 + 32 * i + 16, 72) for i in range(16)]
+        check("title : the colour bars, 14 colours (two repeat)", len(set(bars)) == 14 and (0x44, 0xEE, 0xFF) not in bars,
+              str(bars))
+    else:
+        check("title : screenshot made", False)
+    s = state(["-50hz"], 4000)
+    check("title : -50hz (TMS9129)", "READY-PRESS ANY KEY TO BEGIN" in screen(s), screen(s))
+
+s = state(["-type", " \\p\\p"], 6000)
+text = screen(s)
+check("menu : a key gives the menu", "FOR TI EXTENDED BASIC II" in text and "FOR P-SYSTEM" in text, text)
+
+with tempfile.TemporaryDirectory() as tmp:
+    wav = os.path.join(tmp, "sound.wav")
+    program = "10 FOR I=1 TO 5\\n20 PRINT I*I;\\n30 NEXT I\\nRUN\\n\\p\\pCALL SOUND(4000,440,0)\\n"
+    s = state(["-type", " \\p\\pa\\p\\p\\p" + program], 36000, wav=wav)
+    text = screen(s)
+    check("Extended BASIC II : starts, 193529 bytes free", "TI EXTENDED BASIC II Ready" in text and
+          "193529 Bytes free" in text, text)
+    check("Extended BASIC II : the program typed in", ">20 PRINT I*I;" in text, text)
+    check("Extended BASIC II : runs it", " 1  4  9  16  25" in text and "** DONE **" in text, text)
+    check("sound : CALL SOUND(4000,440,0) : tone 0's divider $0FE", s.get("SOUND0", "").split()[:1] == ["0FE"],
+          s.get("SOUND0", ""))
+    if os.path.exists(wav):
+        with wave.open(wav) as w:
+            rate, channels, frames = w.getframerate(), w.getnchannels(), w.getnframes()
+            samples = struct.unpack("<{0}h".format(frames * channels), w.readframes(frames))[::channels]
+        seconds = []                                                                # Each second's frequency.
+        for start in range(0, len(samples) - rate, rate):
+            part = samples[start:start + rate]
+            if max(part) - min(part) > 1000:
+                seconds.append(sum(1 for a, b in zip(part, part[1:]) if a < 0 <= b))
+        check("sound : 440Hz for 3 seconds", sum(1 for hz in seconds if 435 <= hz <= 445) >= 3, str(seconds))
+    else:
+        check("sound : WAV made", False)
 
 print("{0} failed".format(failures) if failures else "All passed")
 sys.exit(failures)

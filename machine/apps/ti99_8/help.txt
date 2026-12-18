@@ -1,2 +1,4 @@
   -noexpansion     no 128K expansion RAM ($010000-$02FFFF) : the 64K DRAM only
   -state <file>    write the CPU, the map and the SRAM to a file at the end (for the checks)
+  -50hz            a TMS9129 VDP : 50 frames a second (the TMS9118's 60 is the default)
+  -type <text>     press keys, one at a time, from 3s after the start ; \n is ENTER, \p waits 1s

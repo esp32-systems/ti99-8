@@ -90,3 +90,70 @@ static inline void MEMWriteFast(uint16_t a,uint8_t d) {
     if (p != NULL) { tms9995.waitCycles += memWriteWaits[a >> 12];p[a & 0xFFF] = d; }
     else MEMWrite(a,d);
 }
+
+//
+//      tms9901.c : the TMS9901 (CRU bits 0-31), the keyboard and the joysticks.
+//
+typedef struct _T9901State {
+    bool clockMode;                                                                 // Bit 0 : 1 the clock mode.
+    uint16_t mask;                                                                  // Interrupt masks, bits 1-15.
+    uint16_t inputs;                                                                // INT pins active (bit n : INTn).
+    bool timerInterrupt;                                                            // The timer has reached 0 (INT3).
+    bool intreq;                                                                    // INTREQ, to the CPU's INT1.
+    uint16_t clockRegister;                                                         // The timer's period (14 bits), 0 off.
+    int32_t decrementer;                                                            // The count.
+    int32_t prescale;                                                               // CLKOUT cycles toward the next count.
+    uint16_t readRegister;                                                          // The count, latched on going to clock mode.
+    uint16_t outputs,isOutput;                                                      // P0-P15 : the latch, which are outputs.
+} T9901STATE;
+
+extern T9901STATE t9901;
+
+void T9901Reset(void);
+void T9901SetInput(int n,bool active);                                              // INTn (true : active).
+void T9901Clock(int cycles);                                                        // Run the timer.
+void T9901Write(int bit,bool value);                                                // CRU bits 0-31.
+bool T9901Read(int bit);
+void T9901ScanKeyboard(void);                                                       // Read the keys (once a frame).
+void T9901ForceKeys(int column,uint16_t bits);                                      // Hold keys down (typing).
+bool T9901FindKey(char ch,int *column,int *bit,bool *shift);                        // The key that types ch.
+
+//
+//      grom.c : the GROM libraries, and VAQUERRO's dead times.
+//
+enum { GROM_SYSTEM,GROM_TTS,GROM_P8,GROM_P3,GROM_LIBRARIES };
+
+typedef struct _GROMLibrary {
+    const uint8_t *data[8];                                                         // GROMs 0-7 (6K each), NULL : none.
+    int count;
+    uint16_t address;                                                               // The address (one past the buffer's).
+    uint8_t buffer;                                                                 // The byte fetched.
+    bool writeLow,readLow;                                                          // The address port's next byte is the low.
+} GROMLIBRARY;
+
+extern GROMLIBRARY gromLibrary[GROM_LIBRARIES];
+extern const uint8_t gromSystem[3 * 6144],gromTTS[8 * 6144],gromP8[8 * 6144],gromP3[3 * 6144];
+
+void GROMInitialise(void);
+void GROMReset(void);
+void GROMSet(int library,int n,const uint8_t *data);                                // A cartridge's GROM (3-7).
+uint8_t GROMRead(int library,uint16_t port);
+void GROMWrite(int library,uint16_t port,uint8_t data);
+void VAQGROMWait(void);                                                             // Before a GROM / VDP access.
+void VAQVDPWait(void);
+
+//
+//      video.c : the VDP and the sound chip on the machine, and the frame.
+//
+void VIDInitialise(bool fiftyHz);
+void VIDReset(void);
+int VIDFrameLines(void);
+void VIDEndLine(int line);
+uint8_t VIDGetRegister(int n);
+int VIDScreenText(int row,char *text);                                               // A row of the screen (the checks).
+
+//
+//      hexbus.c : OSO, with nothing on the Hexbus (stage 12 adds the drive).
+//
+void HEXInitialise(void);
+void HEXReset(void);

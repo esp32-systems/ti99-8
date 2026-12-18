@@ -4,14 +4,23 @@ Notes for picking the work up later.
 
 ## Where things are (2026-12-18)
 
-- plan.md : 16 stages ; stages 1-4 done (2026-12-18). The repository is on Codeberg (codeberg.org/paulscottrobson/ti99-8, branch main). documents/old (the scans, the disk images) and documents/text (the proofread sources) were deleted (fc4794c) : they are in the git history ; the marked up sources of the typeset manuals are kept in /aux/claude/ti99-8-text. hardware.md : the hardware as learnt so far.
+- plan.md : 16 stages ; stages 1-9 done (2026-12-18). The repository is on Codeberg (codeberg.org/paulscottrobson/ti99-8, branch main). documents/old (the scans, the disk images) and documents/text (the proofread sources) were deleted (fc4794c) : they are in the git history ; the marked up sources of the typeset manuals are kept in /aux/claude/ti99-8-text. hardware.md : the hardware as learnt so far.
 - documents/notes.md : the user's brief. documents/roms : the ROMs (MAME's ti99_8 set unpacked, 27 files, listed in hardware.md).
 - Sources read : MAME master, src/mame/ti/ti99_8.cpp and src/devices/bus/ti99/internal/998board.cpp / .h (read in full) ; Ninerpedia's TI-99/8 page (an overview : no maps or ports). The WHTech 99/8 documents (converted in documents/, the original scans and disk images in documents/old) and the 99/8 source disks (rom-source).
 - Seen in the ROMs : rom0.u4's reset vector is WP $83E0, PC $0D2A (4A mode, the scratchpad workspace) ; rom1.u25 has the keyboard tables and the 4A's equate names (VSBW, KSCAN, DSRLNK...).
 
 ## Next
 
-- Stage 5 : the TMS9901 and the keyboard. It takes over CRU bits 20 / 21 (CRUS, PTGEN*) from memory.c, and MEMViolation() goes to its INT1.
+- Stage 10 : cartridges, as one composite uncompressed file each (the user, 2026-12-18 ; plan.md). GROMSet() puts GROMs 3-7 in the system library ; MEMD_CARTRIDGE is the ROM at $FF6000.
+
+## Stages 5-9 (done 2026-12-18 : the 9901, keyboard, VDP, GROMs, sound, start up)
+
+- machine/apps/ti99_8 : tms9901.c (the 9901 : interrupts, timer, ports ; the keyboard matrix from the PC's keys by position, the arrows / backspace / escape / delete / insert as FCTN keys, CAPS LOCK as ALPHA LOCK ; gamepads as joysticks), grom.c (the four libraries ; VAQUERRO's dead times, GROM 15 and VDP 22 cycles), video.c (the VDP ports, the picture doubled to 640 x 480, the TMS9918 colours, the SN76496 as the sound source, the frame : 262 lines, 313 with -50hz), hexbus.c (OSO with nothing on the bus : a write is taken at once, nothing answers ; without it the ROM waits for HSKWT for ever). main.c runs a line (171 cycles) at a time.
+- Library parts : vdp (old/eloise6309's V9958, VRAM in PSRAM on the board when internal RAM has no 128K left : it has not), sn76496 (new).
+- -type <text> (\\n ENTER, \\p a second) presses keys by position ; -state adds the VDP registers, the screen as text (ROWnn), the GROM addresses, the sound registers, the last 64 PCs (TRACE).
+- make test : title, menu, Extended BASIC II (193529 bytes free with the expansion RAM) running a typed program, CALL SOUND at 440Hz : all pass. The TMS9995 checks still need asl.
+- On the board : full speed, 40% busy, could reach 6.5 MHz. The user saw it boot and beep normally on HDMI (2026-12-18).
+- The keyboard scan in the ROM reads only INT7-INT10 for keys (hardware.md had 5 rows) ; INT6 is the joystick fire.
 
 ## Stage 4 (memory, done 2026-12-18)
 
