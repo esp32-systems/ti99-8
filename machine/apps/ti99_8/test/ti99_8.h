@@ -3,3 +3,4 @@
 //
 #pragma once
 #include "tms9995_module.h"
+#include "output_module.h"
