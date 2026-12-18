@@ -64,6 +64,6 @@ Notes for picking the work up later.
 
 - MAME : github.com/mamedev/mame, src/mame/ti/ti99_8.cpp, src/devices/bus/ti99/internal/998board.cpp / .h.
 - Ninerpedia : ninerpedia.org/wiki/TI-99/8.
-- WHTech (ftp.whtech.com, "datasheets and manuals/99-8 Computer" and source/998Source Disk1-6.DSK) : the 1983 TI documents and the system source (read ; originals in documents/old).
+- WHTech (ftp.whtech.com, "datasheets and manuals/99-8 Computer" and source/998Source Disk1-6.DSK) : the 1983 TI documents and the system source (read ; originals in documents/old). Proofread text in documents/text/NAME.txt, typeset by scripts/typeset.py to documents/NAME.pdf ; the earlier cleaned copies of those scans are in documents/old/ocr.
 - /aux/claude/old/studio4 : the framework and the debugger.
 - documents/tms9995.pdf : the TMS9995 Data Manual (ftp.whtech.com, Datasheets - TI/TMS9995.pdf). /aux/claude/old/eloise6309 : the V9958 (source/library/vdp, documents/library/vdp.md).
