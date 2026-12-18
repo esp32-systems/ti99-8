@@ -11,7 +11,7 @@ Notes for picking the work up later.
 
 ## Next
 
-- Stage 10 : cartridges (in progress, not committed). Done : scripts/convertcarts.py (268 .ti8 from old/ti994a, build/cartridges), cartridge.c (CARTLoad, CARTLoadImage), menu.c (F10 menu, F7 loader), -cart / -cartdir / -speed / -mute. Tested on the PC (2026-12-18) : Wumpus, TI Invaders, Munch-Man, Tombstone City, Car Wars, Parsec, Alpiner, Defender, Mini Memory (Easy Bug writes and reads >7000), TE II (set up screen), Editor / Assembler (its menu ; its 32K check not tried yet) all start. Parsec run on the board (the user played it, gamepad fire) via bootcart.h : a .ti8 as a C array, gitignored, loaded when argc is 0 (the board has no command line) ; remove it to use the F7 loader. Left : the cartridges onto the board's SD card, the F7 loader on the board, a make test check.
+- Stage 10 : cartridges (in progress, not committed). Done : scripts/convertcarts.py (268 .ti8 from old/ti994a, build/cartridges), cartridge.c (CARTLoad, CARTLoadImage), menu.c (F10 menu, F7 loader), -cart / -cartdir / -speed / -mute. Tested on the PC (2026-12-18) : Wumpus, TI Invaders, Munch-Man, Tombstone City, Car Wars, Parsec, Alpiner, Defender, Mini Memory (Easy Bug writes and reads >7000), TE II (set up screen), Editor / Assembler (its menu ; its 32K check not tried yet) all start. Parsec and Defender (bank switched) run on the board (the user played them, gamepad fire) via bootcart.h : a .ti8 as a C array, gitignored, loaded when argc is 0 (the board has no command line) ; remove it to use the F7 loader. Left : the cartridges onto the board's SD card, the F7 loader on the board, a make test check.
 
 ## Stages 5-9 (done 2026-12-18 : the 9901, keyboard, VDP, GROMs, sound, start up)
 
