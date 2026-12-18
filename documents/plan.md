@@ -7,7 +7,7 @@ Completed stages are in italics.
 1. *Framework : the build system (PlatformIO / ESP-IDF for the board, CMake / SDL3 for the PC), the runtime, and the machine independent library parts (common, display, usb, psram, keyboard, hid, sound, storage, output), from studio4. A top level Makefile, .gitignore, LICENSE. The application is machine/apps/ti99_8. A check app (the 16 TMS9918 colours as bars, a 1kHz beep) and scripts/test.py (make test).*
 2. *CPU : a TMS9995 core, written new (there is no TMS9900 family core under /aux/claude) : the full instruction set (the 9900's and MPY, DIV, DIVS, LST, LWP), BLWP / XOP / interrupts by level, cycle counts with wait states, the CRU bus. No on-chip RAM or decrementer (the MP9537, as MAME has it ; to be checked). A debugger on the framework's debugger layer (as cpu1802), with a TMS9995 disassembler. Instruction checks on the PC. Done : 179 checks pass ; on the board it runs at full speed using 25% of the time (documents/tms9995.md).*
 3. *ROM study : read the TI documents (mapper specification, I/O port specification, the commented source listings) and disassemble rom0.u4 and the start of rom1.u25 to settle the open questions in hardware.md : the map files, the power on map, the start up. Done 2026-12-18 : the documents converted (documents/*.pdf), the source in rom-source, scripts/dis9995.py and scripts/ti99disk.py. The GPL disassembler moves to stage 7 (the GPL source covers most of the GROMs).*
-4. Memory : the logical decoder (VAQUERRO) for both modes (CRUS), the 2K SRAM, the mapper (AMIGO : 16 registers, load / save the map files, protection flags), the physical decoder (MOFETTA : DRAM, the 128K expansion RAM at $010000-$02FFFF (always fitted ; -noexpansion to leave it out), Pascal ROM, ROM1, DSR windows by CRU $1700 / $2700, cartridge space), CRU $2702 reset. The ROMs as C from ti99_8.zip.
+4. Memory : the logical decoder (VAQUERRO) for both modes (CRUS), the 2K SRAM, the mapper (AMIGO : 16 registers, load / save the map files, protection flags), the physical decoder (MOFETTA : DRAM, the 128K expansion RAM at $010000-$02FFFF (always fitted ; -noexpansion to leave it out), Pascal ROM, ROM1, DSR windows by CRU $1700 / $2700, cartridge space), CRU $2702 reset. The ROMs as C from documents/roms.
 5. TMS9901 and keyboard : the 9901 (interrupt mask and priority, P0-P15, the timer), the keyboard (14 columns x 5 rows, Alpha Lock) from the USB / SDL keyboard mapped by position and by character, the two joysticks from gamepads.
 6. Video : the V9958 from old/eloise6309 (source/library/vdp), kept as a full MSX2 V9958 though the TI-99/8 uses only the TMS9918 modes. Ports mapped to the VDP's ports 0 / 1 ; its interrupt to 9901 INT2 ; the TMS9918 palette set at reset ; 60Hz (TMS9118) by default, 50Hz (TMS9129) as an option.
 7. GROMs : the GROM chip (auto increment, the address read back, 6K in 8K) and the libraries : system ($9800 / $F830), $F840 / $F850 / $F860 behind PTGEN*. The VAQUERRO wait states.
@@ -39,7 +39,7 @@ Completed stages are in italics.
 ## Notes
 
 - Code under /aux/claude is MIT and is the only code copied : studio4 (framework, the output part, menu and cartridge loader patterns), old/eloise6309 (the V9958). MAME (GPL / BSD), Ninerpedia and the TI documents are read as references only : no code is copied from them.
-- The ROMs (documents/ti99_8.zip, MAME's ti99_8 set) are already here.
+- The ROMs (documents/roms, MAME's ti99_8 set) are already here.
 - The design this follows (the ESP32-P4-PC / SDL3 framework) is not named in any document or source.
 
 

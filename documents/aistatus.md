@@ -5,7 +5,7 @@ Notes for picking the work up later.
 ## Where things are (2026-12-18)
 
 - plan.md : 16 stages ; stages 1-3 done (2026-12-18). A local git repository (no remote : the user said not to worry about a repository yet). hardware.md : the hardware as learnt so far.
-- documents/notes.md : the user's brief. documents/ti99_8.zip : the ROMs (MAME's ti99_8 set, 27 files, listed in hardware.md).
+- documents/notes.md : the user's brief. documents/roms : the ROMs (MAME's ti99_8 set unpacked, 27 files, listed in hardware.md).
 - Sources read : MAME master, src/mame/ti/ti99_8.cpp and src/devices/bus/ti99/internal/998board.cpp / .h (read in full) ; Ninerpedia's TI-99/8 page (an overview : no maps or ports). The WHTech 99/8 documents (converted in documents/, the original scans and disk images in documents/old) and the 99/8 source disks (rom-source).
 - Seen in the ROMs : rom0.u4's reset vector is WP $83E0, PC $0D2A (4A mode, the scratchpad workspace) ; rom1.u25 has the keyboard tables and the 4A's equate names (VSBW, KSCAN, DSRLNK...).
 

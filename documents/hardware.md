@@ -1,6 +1,6 @@
 # The TI-99/8 hardware
 
-What has been learnt so far, from MAME (ti99_8.cpp, bus/ti99/internal/998board.cpp / .h), Ninerpedia and the ROMs in ti99_8.zip. These are references only : no code is copied. Where the sources disagree or are unsure it says so. The 1983 TI documents on WHTech / ti99.eu (the mapper specification, the I/O port specification, the commented source listings) are not yet read : they should settle the open points.
+What has been learnt so far, from MAME (ti99_8.cpp, bus/ti99/internal/998board.cpp / .h), Ninerpedia and the ROMs in documents/roms. These are references only : no code is copied. Where the sources disagree or are unsure it says so. The 1983 TI documents on WHTech / ti99.eu (the mapper specification, the I/O port specification, the commented source listings) are not yet read : they should settle the open points.
 
 The TI-99/8 was TI's successor to the TI-99/4A, cancelled in 1983. About 150 prototypes were made, in two board revisions. It runs most 4A software in a compatibility mode, and has Extended BASIC II, a UCSD p-System (Pascal IV.12), text to speech and the Hexbus built in.
 
@@ -124,7 +124,7 @@ The 9901's interrupt goes to the TMS9995's INT1. Nothing else is wired to the CP
 
 Registers at $FF5FF8-$FF5FFE (read : data, status, control, transmit ; write : transmit, control). A byte goes as two nibbles, low first, with HSK* and BAV* handshaking. Status bits : HSKWT, HSKRD, BAVIAS, BAVAIS, SBAV, WBUSY, RBUSY, SHSK. Control bits : WIEN, RIEN, BAVIAEN, BAVAIEN, BAVC, WEN, REN. Its interrupt is not wired in MAME. The usual peripheral is the HX5102 disk drive (the 4A's disk controllers do not work with Extended BASIC II).
 
-## The ROM set (ti99_8.zip, MAME's ti99_8 set)
+## The ROM set (documents/roms, MAME's ti99_8 set)
 
 | File | Size | Where |
 | --- | --- | --- |

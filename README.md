@@ -22,6 +22,6 @@ The board needs PlatformIO (ESP-IDF). The PC version needs CMake and SDL3.
 
 ## Sources
 
-- **ROMs :** documents/ti99_8.zip (MAME's ti99_8 set).
+- **ROMs :** documents/roms (MAME's ti99_8 set ; its README.md says what each is).
 - **References :** MAME, Ninerpedia and the 1983 TI documents (WHTech, ti99.eu). No code was taken from them.
 - **Code :** the board / PC framework and the V9958 come from earlier projects of the same author.

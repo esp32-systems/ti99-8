@@ -14,7 +14,7 @@
 # *******************************************************************************************
 #
 #       xas99link.py <xas99.py> <object folder> <output folder> <base:MOD,MOD...> ...
-#                    [--listings <folder>] [--compare <rom zip> <base=file@offset> ...]
+#                    [--listings <folder>] [--compare <rom folder or zip> <base=file@offset> ...]
 #
 #       A module given as NAME/size (size in hex) is one not on the disks : that many bytes are
 #       left for it (zeros), so the modules after it are where they were. NAME/size/LABEL@offset...
@@ -153,11 +153,12 @@ def main():
     missing = sorted(set(re.findall(r"Unknown reference: (\S+), substituting", report)))
     log.append("references not defined : " + (" ".join(missing) if missing else "none"))
     if compare:
-        roms = zipfile.ZipFile(compare[0])
+        folder = compare[0]                                                         # A folder, or a zip.
+        read = (lambda n: open(os.path.join(folder, n), "rb").read()) if os.path.isdir(folder) else zipfile.ZipFile(folder).read
         for spec in compare[1:]:
             base, where = spec.split("=")
             name, offset = where.split("@")
-            rom = roms.read(name)[int(offset, 16):]
+            rom = read(name)[int(offset, 16):]
             part = open(os.path.join(output, "group-%s.bin" % base.upper()), "rb").read()
             n = min(len(part), len(rom))
             start = int(base, 16)
