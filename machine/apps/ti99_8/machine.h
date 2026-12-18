@@ -75,6 +75,7 @@ void MEMCRUWrite(uint16_t bit,bool value);                                      
 bool MEMTrap(uint16_t pc);                                                          // Before each instruction (CPU_TRAP).
 bool MEMViolation(void);                                                            // A violation is pending (9901 INT1).
 uint32_t MEMPhysical(uint16_t address);                                             // The physical address of a logical one.
+void MEMSetCartridge(const uint8_t *bank,uint8_t *ram);                             // The cartridge as plain memory.
 
 //
 //      The CPU's view of memory : a page table for plain memory, else the decoders.
@@ -124,7 +125,8 @@ bool T9901FindKey(char ch,int *column,int *bit,bool *shift);                    
 enum { GROM_SYSTEM,GROM_TTS,GROM_P8,GROM_P3,GROM_LIBRARIES };
 
 typedef struct _GROMLibrary {
-    const uint8_t *data[8];                                                         // GROMs 0-7 (6K each), NULL : none.
+    const uint8_t *data[8];                                                         // GROMs 0-7, NULL : none,
+    uint16_t size[8];                                                               // 6K (real) or 8K.
     int count;
     uint16_t address;                                                               // The address (one past the buffer's).
     uint8_t buffer;                                                                 // The byte fetched.
@@ -136,7 +138,7 @@ extern const uint8_t gromSystem[3 * 6144],gromTTS[8 * 6144],gromP8[8 * 6144],gro
 
 void GROMInitialise(void);
 void GROMReset(void);
-void GROMSet(int library,int n,const uint8_t *data);                                // A cartridge's GROM (3-7).
+void GROMSet(int library,int n,const uint8_t *data,uint16_t size);                  // A cartridge's GROM (3-7).
 uint8_t GROMRead(int library,uint16_t port);
 void GROMWrite(int library,uint16_t port,uint8_t data);
 void VAQGROMWait(void);                                                             // Before a GROM / VDP access.
@@ -157,3 +159,29 @@ int VIDScreenText(int row,char *text);                                          
 //
 void HEXInitialise(void);
 void HEXReset(void);
+
+//
+//      cartridge.c : .ti8 cartridges (documents/cartridge.md).
+//
+void CARTInitialise(void);
+void CARTReset(void);
+void CARTRemove(void);
+const char *CARTLoad(const char *fileName);                                         // NULL, or why it did not load.
+const char *CARTLoadImage(const uint8_t *file,int32_t size,const char *name);       // The same, from memory.
+const char *CARTCheckHeader(const uint8_t *h,int32_t fileSize,char *titleOut);
+const char *CARTTitle(void);
+
+//
+//      menu.c : the menu (F10) and the cartridge loader (F7).
+//
+void MENUInitialise(const char *directory,bool mute);
+void MENUSetSpeed(int percent);
+bool MENUUpdate(void);                                                              // true : it is up, the machine stops.
+
+//
+//      main.c, for the menu.
+//
+void MACHReset(void);
+void MACHSetSpeed(int percent);
+const OUTVIDEOSOURCE *VIDVideoSource(void);
+void VIDSetMute(bool mute);

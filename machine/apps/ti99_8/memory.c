@@ -68,6 +68,9 @@ void MEMSetDevice(int device,MEMREAD read,MEMWRITE write) {
 //
 // *******************************************************************************************
 
+static const uint8_t *cartridgeBank = NULL;                                          // The cartridge's ROM bank (8K),
+static uint8_t *cartridgeRAM = NULL;                                                // its RAM at $7000 (4K) : or NULL.
+
 /**
  * @brief      Where a physical address is plain memory : its byte, or NULL.
  *
@@ -77,7 +80,7 @@ static uint8_t *_PhysicalMemory(uint32_t pa,bool writing) {
     uint32_t prefix = pa >> 16;
     if (prefix == 0x00) return mem.dram + pa;                                       // DRAM
     if (prefix <= 0x02) return mem.expansion ? mem.dram + pa : NULL;                // Expansion RAM
-    if (writing) return NULL;
+    if (writing && (prefix != 0xFF || (pa & 0xF000) != 0x7000)) return NULL;       // ROM (but the cartridge's RAM).
     if (prefix == 0xF0) return (pa & 0xC000) == 0 ? (uint8_t *)pascalROM + (pa & 0x3FFF) : NULL;
     if (prefix != 0xFF) return NULL;
     uint32_t offset = pa & 0xFFFF;
@@ -86,6 +89,9 @@ static uint8_t *_PhysicalMemory(uint32_t pa,bool writing) {
             if (mem.hexbus) return ((offset & 0x1FF0) == 0x1FF0) ? NULL : (uint8_t *)rom1 + 0x6000 + (offset & 0x1FFF);
             if (mem.internalDSR) return (uint8_t *)rom1 + 0x4000 + (offset & 0x1FFF);
             return NULL;                                                            // (The PEB's cards.)
+        case 0x6000:                                                                // The cartridge : its bank,
+            if (offset >= 0x7000 && cartridgeRAM != NULL) return cartridgeRAM + (offset & 0x0FFF);   // its RAM.
+            return (writing || cartridgeBank == NULL) ? NULL : (uint8_t *)cartridgeBank + (offset & 0x1FFF);
         case 0xA000:                                                                // ROM1 $0000-$3FFF
         case 0xC000:
             return (uint8_t *)rom1 + offset - 0xA000;
@@ -164,6 +170,15 @@ static void _UpdatePages(void) {
         memReadPage[15] = NULL;memWritePage[15] = NULL;                             // SRAM and the devices.
     }
     if (mem.ptgen) { memReadPage[15] = NULL;memWritePage[15] = NULL; }              // The GROM libraries.
+}
+
+/**
+ * @brief      The cartridge's ROM bank (8K, at $FF6000) and its RAM (4K, at $FF7000), as
+ *             plain memory : NULL for none (the MEMD_CARTRIDGE device then answers).
+ */
+void MEMSetCartridge(const uint8_t *bank,uint8_t *ram) {
+    cartridgeBank = bank;cartridgeRAM = ram;
+    _UpdatePages();
 }
 
 /**

@@ -13,7 +13,7 @@
 //
 //      A library is up to 8 GROMs sharing one address (each GROM has its own counter, all
 //      kept the same) : GROM n answers $2000 x n - $2000 x n + $1FFF. A GROM holds 6K : its
-//      last 2K read the OR of the two 2K before it. The address goes in a byte at a time,
+//      last 2K read the OR of the two 2K before it (a cartridge's may be 8K, all as given). The address goes in a byte at a time,
 //      high then low ; after the low byte the GROM fetches that byte, and the address moves
 //      on (within the 8K). A data read gives the fetched byte and fetches the next ; the
 //      address read gives the high byte then the low of the address (one past the byte
@@ -62,7 +62,7 @@ static uint8_t _GROMByte(GROMLIBRARY *g,uint16_t address) {
     int n = address >> 13,offset = address & 0x1FFF;
     if (n >= g->count || g->data[n] == NULL) return 0;
     const uint8_t *d = g->data[n];
-    if (offset < 0x1800) return d[offset];
+    if (offset < 0x1800 || g->size[n] > 0x1800) return d[offset];                   // 8K : all as given.
     return d[offset - 0x1000] | d[offset - 0x0800];
 }
 
@@ -83,19 +83,26 @@ void GROMReset(void) {
     };
     for (int i = 0;i < GROM_LIBRARIES;i++) {
         GROMLIBRARY *g = &gromLibrary[i];
-        const uint8_t *keep[8];
+        const uint8_t *keep[8];                                                     // The cartridge's GROMs stay.
         memcpy(keep,g->data,sizeof(keep));
+        uint16_t keepSize[8];
+        memcpy(keepSize,g->size,sizeof(keepSize));
         memset(g,0,sizeof(*g));
-        for (int n = 0;n < 8;n++) g->data[n] = (n < roms[i].count) ? roms[i].data + 6144 * n : keep[n];
+        for (int n = 0;n < 8;n++) {
+            g->data[n] = (n < roms[i].count) ? roms[i].data + 6144 * n : keep[n];
+            g->size[n] = (n < roms[i].count) ? 6144 : keepSize[n];
+        }
         g->count = 8;
     }
 }
 
 /**
- * @brief      Put a GROM (6K) in a library : the cartridges' GROMs 3-7 (stage 10).
+ * @brief      Put a GROM in a library (the cartridges' GROMs 3-7) : 6K (a real GROM : the
+ *             last 2K the OR of the two before) or 8K (all as given) ; NULL takes it out.
  */
-void GROMSet(int library,int n,const uint8_t *data) {
+void GROMSet(int library,int n,const uint8_t *data,uint16_t size) {
     gromLibrary[library].data[n & 7] = data;
+    gromLibrary[library].size[n & 7] = size;
 }
 
 uint8_t GROMRead(int library,uint16_t port) {

@@ -11,7 +11,7 @@ Notes for picking the work up later.
 
 ## Next
 
-- Stage 10 : cartridges, as one composite uncompressed file each (the user, 2026-12-18 ; plan.md). GROMSet() puts GROMs 3-7 in the system library ; MEMD_CARTRIDGE is the ROM at $FF6000.
+- Stage 10 : cartridges (in progress, not committed). Done : scripts/convertcarts.py (268 .ti8 from old/ti994a, build/cartridges), cartridge.c (CARTLoad, CARTLoadImage), menu.c (F10 menu, F7 loader), -cart / -cartdir / -speed / -mute. Tested on the PC (2026-12-18) : Wumpus, TI Invaders, Munch-Man, Tombstone City, Car Wars, Parsec, Alpiner, Defender, Mini Memory (Easy Bug writes and reads >7000), TE II (set up screen), Editor / Assembler (its menu ; its 32K check not tried yet) all start. Parsec run on the board (the user played it, gamepad fire) via bootcart.h : a .ti8 as a C array, gitignored, loaded when argc is 0 (the board has no command line) ; remove it to use the F7 loader. Left : the cartridges onto the board's SD card, the F7 loader on the board, a make test check.
 
 ## Stages 5-9 (done 2026-12-18 : the 9901, keyboard, VDP, GROMs, sound, start up)
 
@@ -74,7 +74,7 @@ Notes for picking the work up later.
   - TI Invaders, Munchman, Tombstone City, Car Wars : GROM and ROM games.
   - Parsec, Alpiner : speech as well (stage 13).
   - Mini Memory : GROM, ROM and its RAM at $7000.
-  - Defender (Atari) : ROM only, banked : checks the V3.0 OS rule (only cartridges with a GROM are shown).
+  - Defender (Atari) : ROM only, banked. The 3.0 OS does list it : monitor.gpl reads ROM >6000, a header >AA with a negative version byte is listed (the "GROM only" rule was wrong).
   - Terminal Emulator II : speech, only works in part on a real 99/8.
   - Editor / Assembler : known to fail its 32K check on a real 99/8 : should fail the same way.
 

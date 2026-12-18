@@ -49,6 +49,7 @@ static void ResetMachine(void) {
     T9901Reset();
     GROMReset();
     HEXReset();
+    CARTReset();
     VIDReset();
     CPUReset();
 }
@@ -101,10 +102,29 @@ static void TypeNext(void) {
     stage = 2;typeTimer = 6;
 }
 
+static int speed = 100;                                                             // Percent of the real speed.
+
+void MACHReset(void) {
+    ResetMachine();
+}
+
+void MACHSetSpeed(int percent) {
+    speed = percent;
+}
+
 int MAINPROGRAM(int argc,char *argv[]) {
     const char *stateFile = NULL;
-    bool expansion = true,fiftyHz = false;
+    const char *cartDirectory = "ti99_8";                                           // The loader's : ti99_8 if it is
+    int32_t dir = FSOpenDirectory((char *)cartDirectory);                           // there, else the top.
+    if (dir >= 0) FSCloseDirectory(dir); else cartDirectory = "";
+    bool expansion = true,fiftyHz = false,mute = false;
     for (int i = 1;i < argc;i++) {
+        if (strcmp(argv[i],"-mute") == 0) mute = true;                              // -mute : the sound off
+        if (strcmp(argv[i],"-cartdir") == 0 && i+1 < argc) cartDirectory = argv[i+1];// -cartdir <dir> : the loader's
+        if (strcmp(argv[i],"-speed") == 0 && i+1 < argc) {                          // -speed <percent>
+            speed = atoi(argv[i+1]);
+            if (speed < 10 || speed > 1000) speed = 100;
+        }
         if (strcmp(argv[i],"-noexpansion") == 0) expansion = false;                  // -noexpansion : 64K DRAM only
         if (strcmp(argv[i],"-state") == 0 && i+1 < argc) stateFile = argv[i+1];      // -state <file> : at the end
         if (strcmp(argv[i],"-50hz") == 0) fiftyHz = true;                            // -50hz : the TMS9129
@@ -119,7 +139,22 @@ int MAINPROGRAM(int argc,char *argv[]) {
     MEMSetExpansion(expansion);
     GROMInitialise();
     HEXInitialise();
+    CARTInitialise();
+    for (int i = 1;i < argc-1;i++) {                                                // -cart <file.ti8>
+        if (strcmp(argv[i],"-cart") != 0) continue;
+        const char *error = CARTLoad(argv[i+1]);
+        if (error != NULL) LOG("Cartridge %s : %s",argv[i+1],error); else LOG("Cartridge : %s",CARTTitle());
+    }
+    #if __has_include("bootcart.h")                                                 // A cartridge built in, for the
+    #include "bootcart.h"                                                           // board (not in git : made by hand).
+    if (argc == 0) {
+        const char *error = CARTLoadImage(bootCartridge,sizeof(bootCartridge),"Built in");
+        if (error != NULL) LOG("Built in cartridge : %s",error); else LOG("Cartridge : %s",CARTTitle());
+    }
+    #endif
     ResetMachine();
+    MENUInitialise(cartDirectory,mute);
+    MENUSetSpeed(speed);
     #ifdef CPU_DEBUGGER
     DBGSetResetHandler(ResetMachine);                                               // F1 resets everything.
     #endif
@@ -133,9 +168,11 @@ int MAINPROGRAM(int argc,char *argv[]) {
     uint64_t reportCycles = tms9995.totalCycles,busyMicroseconds = 0;
     while (COMAppRunning()) {
         uint32_t now = COMClock();                                                  // Cycles for the time passed.
-        budget += (now - lastClock) * CPU_CLOCK_KHZ;
+        int32_t perMs = CPU_CLOCK_KHZ * speed / 100;                                // At the speed chosen.
+        budget += (now - lastClock) * perMs;
         lastClock = now;
-        if (budget > 20 * CPU_CLOCK_KHZ) budget = 20 * CPU_CLOCK_KHZ;               // No catching up after a stall.
+        if (budget > 20 * perMs) budget = 20 * perMs;                               // No catching up after a stall.
+        if (MENUUpdate()) budget = 0;                                               // The menu is up : stopped.
         uint64_t start = COMClockMicroseconds();
         while (budget > 0 && COMAppRunning()) {                                     // A line at a time.
             lineDebt += lineCycles;
@@ -157,7 +194,7 @@ int MAINPROGRAM(int argc,char *argv[]) {
             uint32_t ms = COMClock() - reportTime;
             uint64_t cycles = tms9995.totalCycles - reportCycles;
             LOG("TMS9995 at %u kHz (needs %u) : %u%% busy, could reach %u kHz",
-                    (unsigned)(cycles / ms),(unsigned)CPU_CLOCK_KHZ,(unsigned)(busyMicroseconds / 10 / ms),
+                    (unsigned)(cycles / ms),(unsigned)(CPU_CLOCK_KHZ * speed / 100),(unsigned)(busyMicroseconds / 10 / ms),
                     (unsigned)(busyMicroseconds ? cycles * 1000 / busyMicroseconds : 0));
             reportTime += ms;reportCycles = tms9995.totalCycles;busyMicroseconds = 0;
         }

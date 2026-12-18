@@ -84,7 +84,19 @@ static const OUTVIDEOSOURCE videoSource = { _RenderLine,_GetPalette,_PaletteVers
 
 static void _SoundReset(void) { SN76Reset(); }
 static void _SoundSetRate(int rate) { SN76SetSampleRate(rate); }
-static void _SoundGetSample(int16_t *left,int16_t *right) { *left = *right = SN76GetSample(); }
+static bool muted = false;
+
+static void _SoundGetSample(int16_t *left,int16_t *right) {
+    int16_t s = SN76GetSample();                                                    // Run while muted : the chip keeps
+    *left = *right = muted ? 0 : s;                                                 // its place.
+}
+
+/**
+ * @brief      Sound off (the menu, -mute) or on.
+ */
+void VIDSetMute(bool mute) {
+    muted = mute;
+}
 
 static const OUTSOUNDSOURCE soundSource = { _SoundReset,_SoundSetRate,_SoundGetSample };
 
@@ -149,4 +161,11 @@ int VIDScreenText(int row,char *text) {
     }
     text[columns] = '\0';
     return columns;
+}
+
+/**
+ * @return     The machine's picture (the menu draws over it).
+ */
+const OUTVIDEOSOURCE *VIDVideoSource(void) {
+    return &videoSource;
 }

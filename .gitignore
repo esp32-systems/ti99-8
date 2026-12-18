@@ -52,3 +52,4 @@ Thumbs.db
 #
 source/runtime/storage/*.bin
 rom-source/build/
+machine/apps/ti99_8/bootcart.h
