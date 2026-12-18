@@ -145,10 +145,9 @@ def table(rows):
         total = sum(cols[j] for j in rest)
         for j in short: cols[j] = minw
         for j in rest: cols[j] -= extra * cols[j] / total
-    def word(c):                                                                    # The longest word : it can't wrap
-        f = ST["cell"]
-        return max([stringWidth(w, f.fontName, f.fontSize) for w in re.sub(r"[*`]", "", c).split()] + [0]) + 5.5
-    need = [min(max(word(r[j]) for r in cells), width / n) for j in range(n)]
+    def word(c, f):                                                                 # The longest word : it can't wrap
+        return max([stringWidth(w, f.fontName, f.fontSize) for w in re.sub(r"[*`]", "", c).split()] + [0]) + 6.5
+    need = [min(max(word(r[j], ST["cellh"] if i == 0 else ST["cell"]) for i, r in enumerate(cells)), width / n) for j in range(n)]
     short = [j for j in range(n) if cols[j] < need[j]]
     if short:
         extra = sum(need[j] - cols[j] for j in short)
