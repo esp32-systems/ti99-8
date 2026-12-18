@@ -45,7 +45,7 @@ from reportlab.platypus import (BaseDocTemplate, PageTemplate, Frame, Paragraph,
 from reportlab.platypus.tableofcontents import TableOfContents
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.pdfbase.pdfmetrics import registerFontFamily
+from reportlab.pdfbase.pdfmetrics import registerFontFamily, stringWidth
 
 LIB = "/usr/share/fonts/truetype/liberation/"
 for name, file in [("S", "LiberationSans-Regular"), ("SB", "LiberationSans-Bold"), ("SI", "LiberationSans-Italic"),
@@ -145,6 +145,18 @@ def table(rows):
         total = sum(cols[j] for j in rest)
         for j in short: cols[j] = minw
         for j in rest: cols[j] -= extra * cols[j] / total
+    def word(c):                                                                    # The longest word : it can't wrap
+        f = ST["cell"]
+        return max([stringWidth(w, f.fontName, f.fontSize) for w in re.sub(r"[*`]", "", c).split()] + [0]) + 5.5
+    need = [min(max(word(r[j]) for r in cells), width / n) for j in range(n)]
+    short = [j for j in range(n) if cols[j] < need[j]]
+    if short:
+        extra = sum(need[j] - cols[j] for j in short)
+        rest = [j for j in range(n) if j not in short and cols[j] - need[j] > 0]
+        spare = sum(cols[j] - need[j] for j in rest)
+        if rest and spare > extra:
+            for j in short: cols[j] = need[j]
+            for j in rest: cols[j] -= extra * (cols[j] - need[j]) / spare
     t = Table(data, colWidths=cols, repeatRows=1)
     style = [("GRID", (0, 0), (-1, -1), 0.4, GREY), ("BACKGROUND", (0, 0), (-1, 0), SHADE), ("VALIGN", (0, 0), (-1, -1), "TOP"),
              ("LEFTPADDING", (0, 0), (-1, -1), 2.5), ("RIGHTPADDING", (0, 0), (-1, -1), 2.5),
