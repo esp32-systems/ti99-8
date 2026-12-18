@@ -27,6 +27,34 @@ GENERAL2 = set("A AB C CB S SB SOC SOCB SZC SZCB MOV MOVB".split())             
 GENERAL1 = set("""COC CZC XOR MPY DIV LDCR STCR XOP B BL BLWP CLR NEG INV INC INCT DEC DECT SWPB
                   SETO ABS X DIVS MPYS LST LWP""".split())                          # the first only.
 
+BUILTINS = set("SCAN PAD GPLWS SOUND VDPRD VDPSTA VDPWD VDPWA SPCHRD SPCHWT GRMRD GRMRA GRMWD GRMWA".split())
+
+def builtins(lines):
+    """xas99 knows these names (VDPRD is >8800) and gives a REF of one its own value, not the
+    DEF of another module (INTSIM's are relative to R15 : VDPRD EQU >8800->8C02). A module that
+    REFs or DEFs one has it renamed X+name, all through."""
+    names = set()
+    for l in lines:
+        m = re.match(r"\S*\s+(REF|DEF)\s+(\S+)", l)
+        if m:
+            names.update(n for n in m.group(2).split(",") if n in BUILTINS)
+    if not names:
+        return lines
+    pattern = re.compile(r"(?<![A-Z0-9$_])(" + "|".join(sorted(names)) + r")(?![A-Z0-9$_])")
+    out = []
+    for l in lines:
+        if l.startswith("*"):
+            out.append(l)
+            continue
+        code, comment = split(l)
+        out.append(pattern.sub(lambda m: ("X" + m.group(1))[:6], code) + comment)
+    return out
+
+def split(line):
+    """(code, comment) : the comment starts two spaces after the operand (outside '...')."""
+    m = re.match(r"(\S*\s+\S+\s+(?:'[^']*'|[^\s'])*)(.*)$", line)
+    return (m.group(1), m.group(2)) if m else (line, "")
+
 def references(lines):
     """External symbols, which xas99 cannot take bare (it fails without saying where) : an @
     before each general operand starting with one."""
@@ -57,7 +85,7 @@ def references(lines):
 def main():
     xas99, module, options = sys.argv[1], sys.argv[2], sys.argv[3:]
     lines = open(module, encoding="latin-1").read().split("\n")
-    open(module, "w", encoding="latin-1").write("\n".join(references(lines)))
+    open(module, "w", encoding="latin-1").write("\n".join(references(builtins(lines))))
     for attempt in range(50):
         run = subprocess.run([sys.executable, xas99, module] + options, capture_output=True, text=True)
         report = run.stdout + run.stderr
