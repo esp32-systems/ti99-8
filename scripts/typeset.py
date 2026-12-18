@@ -47,11 +47,16 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfbase.pdfmetrics import registerFontFamily, stringWidth
 
-LIB = "/usr/share/fonts/truetype/liberation/"
+def font(file, dirs):
+    """The first of dirs that holds file (Debian keeps fonts under truetype/, Arch does not)."""
+    for d in dirs:
+        if os.path.exists(d + file): return d + file
+    sys.exit("typeset.py : font %s not found in %s" % (file, ", ".join(dirs)))
+LIB = ["/usr/share/fonts/truetype/liberation/", "/usr/share/fonts/liberation/"]
 for name, file in [("S", "LiberationSans-Regular"), ("SB", "LiberationSans-Bold"), ("SI", "LiberationSans-Italic"),
                    ("SBI", "LiberationSans-BoldItalic"), ("M", "LiberationMono-Regular"), ("MB", "LiberationMono-Bold")]:
-    pdfmetrics.registerFont(TTFont(name, LIB + file + ".ttf"))
-pdfmetrics.registerFont(TTFont("DJ", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
+    pdfmetrics.registerFont(TTFont(name, font(file + ".ttf", LIB)))
+pdfmetrics.registerFont(TTFont("DJ", font("DejaVuSans.ttf", ["/usr/share/fonts/truetype/dejavu/", "/usr/share/fonts/TTF/"])))
 registerFontFamily("S", normal="S", bold="SB", italic="SI", boldItalic="SBI")
 registerFontFamily("M", normal="M", bold="MB", italic="M", boldItalic="MB")
 
@@ -81,7 +86,7 @@ ST = {
 def inline(t):
     """Escape, then **bold**, *italic*, `code`, ^{sup}, ^_{sub}."""
     t = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    t = t.replace("\\\\", "\x02").replace("\\*", "\x01").replace("\\`", "\x03")
+    t = t.replace("\\\\", "\x02").replace("\\*", "\x01").replace("\\`", "\x03").replace("\\|", "|")
     codes = []                                                                      # `code` is kept out of the markup
     def keep(m):
         codes.append('<font name="M" size="8.4">' + m.group(1) + "</font>"); return "\x00%d\x00" % (len(codes) - 1)
@@ -126,7 +131,7 @@ class Doc(BaseDocTemplate):
 def table(rows):
     body = [r for r in rows if not re.fullmatch(r"\|[\s:|-]+\|?", r.strip())]
     rules = [i for i, r in enumerate(rows) if re.fullmatch(r"\|[\s:|-]+\|?", r.strip())]
-    cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in body]
+    cells = [[c.strip() for c in re.split(r"(?<!\\)\|", r.strip().strip("|"))] for r in body]   # \| is a bar in a cell
     n = max(len(r) for r in cells)
     cells = [r + [""] * (n - len(r)) for r in cells]
     data = [[Paragraph(inline(c), ST["cellh"] if i == 0 else ST["cell"]) for c in r] for i, r in enumerate(cells)]
