@@ -28,7 +28,8 @@
 #       Header lines also : % page : A4 (A5 is the default), % chapters : continuous (no new page for
 #       a chapter), % publisher : <text>.
 #
-#       In text : **bold**, *italic*, `keyword` (fixed width), ^{superscript}, ^_{subscript}, \* a star.
+#       In text : **bold**, *italic*, `keyword` (fixed width), ^{superscript}, ^_{subscript}, \* a star,
+#       \` a backquote, \\ a backslash.
 #
 #       Uses reportlab and the Liberation fonts.
 #
@@ -79,7 +80,8 @@ ST = {
 
 def inline(t):
     """Escape, then **bold**, *italic*, `code`, ^{sup}, ^_{sub}."""
-    t = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\\*", "\x01")
+    t = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    t = t.replace("\\\\", "\x02").replace("\\*", "\x01").replace("\\`", "\x03")
     codes = []                                                                      # `code` is kept out of the markup
     def keep(m):
         codes.append('<font name="M" size="8.4">' + m.group(1) + "</font>"); return "\x00%d\x00" % (len(codes) - 1)
@@ -90,7 +92,7 @@ def inline(t):
     t = re.sub(r"\^\{(.+?)\}", r'<super rise="3" size="6.5">\1</super>', t)
     t = re.sub(r"([←-⇿─-➿])", r'<font name="DJ">\1</font>', t)
     t = re.sub("\x00(\\d+)\x00", lambda m: codes[int(m.group(1))], t)
-    return t.replace("\x01", "*")
+    return t.replace("\x01", "*").replace("\x02", "\\").replace("\x03", "`")
 
 class Heading(Paragraph):
     def __init__(self, text, style, level):
