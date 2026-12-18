@@ -14,7 +14,7 @@
 #       srcrestore.py [-x] <source> <output>
 #
 #       -x : for xas99 (xdt99) : COPY of a TI catalogue name (COPY PCD2.BASLCP.SRC.EQUATE99)
-#       becomes COPY "EQUATE99", the restored file of that name.
+#       becomes COPY "EQUATE99", the restored file of that name. (xas99fix.py does the rest.)
 #
 # *******************************************************************************************
 
@@ -74,12 +74,16 @@ def restore_line(line, state=None):
     comment = comment[1:] if comment.startswith(" ") else comment
     return code + "  " + comment if code else "*" + comment
 
+ALIASES = { "EQUATE9": "EQUATE99" }                                                 # (One file's short name.)
+
 def xas99(line):
-    """COPY PCD2.BASLCP.SRC.NAME as COPY "NAME" ($ in names is _ in the files)."""
-    m = re.match(r"(\s+COPY\s+)([A-Z0-9.$_]+)(.*)$", line)
+    """COPY PCD2.BASLCP.SRC.NAME (or "WDS1.TI98.NAME") as COPY "NAME" ($ in names is _ in
+    the files)."""
+    m = re.match(r'(\s+COPY\s+)"?([A-Z0-9.$_]+)"?(.*)$', line)
     if not m:
         return line
-    return m.group(1) + '"' + m.group(2).split(".")[-1].replace("$", "_") + '"' + m.group(3)
+    name = m.group(2).split(".")[-1].replace("$", "_")
+    return m.group(1) + '"' + ALIASES.get(name, name) + '"' + m.group(3)
 
 def main():
     args = sys.argv[1:]
