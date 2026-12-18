@@ -2,9 +2,10 @@
 // *******************************************************************************************
 //
 //      Name :      main.c
-//      Purpose :   The TI-99/8 application. Stage 1 (the framework) : a check that the
-//                  display and the sound work, on the board and the PC : the 16 TMS9918
-//                  colours as bars, and a 1kHz beep for half a second at the start.
+//      Purpose :   The TI-99/8 application. Stages 1-2 (the framework and the CPU) : the 16
+//                  TMS9918 colours as bars and a 1kHz beep (the display and the sound), and
+//                  the TMS9995 running a benchmark loop at the TI-99/8's speed, with the
+//                  debugger (F6), logging the speed it reaches and how much it could.
 //      Date :      18th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -13,8 +14,45 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include "ti99_8.h"
+
+#define CPU_CLOCK_HZ    (10738635 / 4)                                              // CLKOUT : the crystal / 4.
+#define CPU_CLOCK_KHZ   ((CPU_CLOCK_HZ + 500) / 1000)
+#define CPU_SLICE       (1000)                                                      // Cycles run at a time.
+
+static uint8_t memory[0x10000];                                                     // 64K of RAM, for now.
+
+#define CPU_READ(a)             (memory[(uint16_t)(a)])
+#define CPU_WRITE(a,d)          (memory[(uint16_t)(a)] = (d))
+#define CPU_READ_WORD(a)        ((uint16_t)((memory[(uint16_t)(a)] << 8) | memory[(uint16_t)((a)+1)]))
+#define CPU_CRU_IN(bit)         (1)
+#define CPU_CRU_OUT(bit,value)  {}
+
+#include "cpu_execute.h"
+
+//
+//      The benchmark, at $0100 (asl) : a loop of the usual instructions.
+//
+//      start:  li r1,>2000 / li r2,>3000 / li r3,256
+//      lp:     mov *r1+,*r2+ / movb @>1000(r3),r4 / a r4,r5 / sla r5,1 / ci r3,0 / dec r3 / jne lp
+//              bl @sub / jmp start
+//      sub:    inct r6 / b *r11
+//
+static const uint8_t bench[] = {
+    0x02,0x01,0x20,0x00,0x02,0x02,0x30,0x00,0x02,0x03,0x01,0x00,
+    0xCC,0xB1,0xD1,0x23,0x10,0x00,0xA1,0x44,0x0A,0x15,0x02,0x83,
+    0x00,0x00,0x06,0x03,0x16,0xF7,0x06,0xA0,0x01,0x24,0x10,0xEE,
+    0x05,0xC6,0x04,0x5B
+};
+
+static void ResetMachine(void) {
+    memset(memory,0,sizeof(memory));
+    memory[0] = 0x83;memory[1] = 0x00;memory[2] = 0x01;memory[3] = 0x00;           // WP $8300, PC $0100
+    memcpy(memory + 0x0100,bench,sizeof(bench));
+    CPUReset();
+}
 
 //
 //      The TMS9918 colours as $0RGB (0, transparent, shown as black). 16 is black, outside
@@ -78,7 +116,32 @@ int MAINPROGRAM(int argc,char *argv[]) {
     KBDInitialise();                                                                // The keyboard
     HIDInitialise();                                                                // The mouse and gamepads
     DSPInitialise();                                                                // Start drawing the video.
-    LOG("TI-99/8 : stage 1, the framework check (colour bars, a beep).");
-    while (COMAppRunning()) COMUpdate();                                            // Display, USB, keys.
+    LOG("TI-99/8 : stages 1-2, colour bars, a beep, the TMS9995 benchmark.");
+    ResetMachine();
+    #ifdef CPU_DEBUGGER
+    DBGSetResetHandler(ResetMachine);                                               // F1 resets everything.
+    #endif
+    uint32_t lastClock = COMClock();
+    int32_t budget = 0;
+    uint32_t reportTime = COMClock();                                               // Every 5s, the speed (the log).
+    uint64_t reportCycles = tms9995.totalCycles,busyMicroseconds = 0;
+    while (COMAppRunning()) {
+        uint32_t now = COMClock();                                                  // Cycles for the time passed.
+        budget += (now - lastClock) * CPU_CLOCK_KHZ;
+        lastClock = now;
+        if (budget > 20 * CPU_CLOCK_KHZ) budget = 20 * CPU_CLOCK_KHZ;               // No catching up after a stall.
+        uint64_t start = COMClockMicroseconds();
+        while (budget > 0 && COMAppRunning()) budget -= CPUExecute(CPU_SLICE);
+        busyMicroseconds += COMClockMicroseconds() - start;
+        COMUpdate();                                                                // Display, USB, keys.
+        if (COMClock() - reportTime >= 5000) {
+            uint32_t ms = COMClock() - reportTime;
+            uint64_t cycles = tms9995.totalCycles - reportCycles;
+            LOG("TMS9995 at %u kHz (needs %u) : %u%% busy, could reach %u kHz",
+                    (unsigned)(cycles / ms),(unsigned)CPU_CLOCK_KHZ,(unsigned)(busyMicroseconds / 10 / ms),
+                    (unsigned)(busyMicroseconds ? cycles * 1000 / busyMicroseconds : 0));
+            reportTime += ms;reportCycles = tms9995.totalCycles;busyMicroseconds = 0;
+        }
+    }
     return 0;
 }

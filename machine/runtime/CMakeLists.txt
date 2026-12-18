@@ -90,7 +90,7 @@ include_directories(${CMAKE_BINARY_DIR}/generated)
 #       psram and storage, have runtime versions in source/). Machine parts are added here
 #       as they are written, the CPU's (CPU_PART) with them.
 #
-set(RUNTIME_PARTS keyboard hid output sound)
+set(RUNTIME_PARTS keyboard hid output sound tms9995)
 set(PART_SOURCES "")
 foreach(part ${RUNTIME_PARTS})
     file(GLOB_RECURSE part_sources "${LIBDIR}/${part}/src/*.[csS]")

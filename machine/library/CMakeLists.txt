@@ -17,7 +17,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb psram keyboard hid output sound storage)
+set(LIBRARY_PARTS common display usb psram keyboard hid output sound storage tms9995)
 set(CPU_PART tms9995)
 
 set(LIBRARY_SOURCES "")

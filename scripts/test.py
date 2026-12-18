@@ -13,6 +13,7 @@
 #       FAIL ; the exit code is the number that failed.
 #
 #       Stage 1 (the framework) : the check application's colour bars and beep.
+#       Stage 2 (the CPU) : the TMS9995 instruction checks (machine/library/tms9995/test).
 #
 # *******************************************************************************************
 
@@ -80,6 +81,11 @@ with tempfile.TemporaryDirectory() as tmp:
         check("framework : beep half a second", 0.45 < seconds < 0.55, "{0:.2f}s".format(seconds))
     else:
         check("framework : WAV made", False)
+
+cpu = subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "machine", "library", "tms9995", "test")],
+                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+report = cpu.stdout.decode(errors="replace").strip().split("\n")
+check("TMS9995 : instruction checks (" + report[-1] + ")", cpu.returncode == 0, "\n".join(report[-10:]))
 
 print("{0} failed".format(failures) if failures else "All passed")
 sys.exit(failures)

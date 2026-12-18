@@ -20,3 +20,4 @@
 #include "storage_module.h"                                                         // Files : SD card or USB key
 #include "output_module.h"                                                          // The picture and sound sources
 #include "sound_module.h"                                                           // Sound output
+#include "tms9995_module.h"                                                         // TMS9995 CPU

@@ -32,6 +32,13 @@ uint32_t COMClock(void) {
 }
 
 /**
+ * @brief      Get elapsed time since start, in microseconds (as the board's).
+ */
+uint64_t COMClockMicroseconds(void) {
+    return SDL_GetTicksNS() / 1000;
+}
+
+/**
  * @brief      Delay for a given time period, updating in the background.
  *
  * @param[in]  ms    The milliseconds
