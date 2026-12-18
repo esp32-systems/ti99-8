@@ -23,12 +23,14 @@
 #           - item                  A list item (a line starting with two spaces continues it)
 #           > text                  A note, indented
 #           ~~~                     A page break
-#           ![caption](file.png)    A figure, scaled to the page width (the path relative to the source)
+#           ![caption](file.png)    A figure, scaled to the page width (the path relative to the source) ;
+#                                   one whose PNG gives its resolution (dpi) at its own size, if it fits
 #
 #       Header lines also : % page : A4 (A5 is the default), % chapters : continuous (no new page for
 #       a chapter), % publisher : <text>.
 #
-#       In text : **bold**, *italic*, `keyword` (fixed width), ^{superscript}, ^_{subscript}, \* a star,
+#       In text : **bold**, *italic*, `keyword` (fixed width), ^{superscript}, ^_{subscript}, ~{overline}
+#       (an active low signal), \* a star,
 #       \` a backquote, \\ a backslash.
 #
 #       Uses reportlab and the Liberation fonts.
@@ -84,7 +86,7 @@ ST = {
 }
 
 def inline(t):
-    """Escape, then **bold**, *italic*, `code`, ^{sup}, ^_{sub}."""
+    """Escape, then **bold**, *italic*, `code`, ^{sup}, ^_{sub}, ~{overline}."""
     t = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     t = t.replace("\\\\", "\x02").replace("\\*", "\x01").replace("\\`", "\x03").replace("\\|", "|")
     codes = []                                                                      # `code` is kept out of the markup
@@ -95,6 +97,7 @@ def inline(t):
     t = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<i>\1</i>", t)
     t = re.sub(r"\^_\{(.+?)\}", r'<sub rise="2" size="6.5">\1</sub>', t)
     t = re.sub(r"\^\{(.+?)\}", r'<super rise="3" size="6.5">\1</super>', t)
+    t = re.sub(r"~\{(.+?)\}", r'<u offset="0.8*F" width="0.06*F">\1</u>', t)
     t = re.sub(r"([←-⇿─-➿])", r'<font name="DJ">\1</font>', t)
     t = re.sub("\x00(\\d+)\x00", lambda m: codes[int(m.group(1))], t)
     return t.replace("\x01", "*").replace("\x02", "\\").replace("\x03", "`")
@@ -138,6 +141,7 @@ def table(rows):
     width = PAGE[0] - 28 * mm
     def width_of(c):                                                                # Fixed width text is wider
         plain = re.sub(r"`[^`]*`", "", c); code = "".join(re.findall(r"`([^`]*)`", c))
+        plain = re.sub(r"[~^]_?\{(.*?)\}", r"\1", plain)
         return len(re.sub(r"[*]", "", plain)) + len(code) * 1.35 + 1
     weights = [min(45, max(4, max(width_of(r[j]) for r in cells))) for j in range(n)]   # (Long text wraps.)
     cap = sum(weights)
@@ -178,9 +182,12 @@ def listing(lines):
 
 def figure(path, caption):
     from PIL import Image as PILImage
-    w, h = PILImage.open(path).size
+    im = PILImage.open(path)
+    w, h = im.size
     width = PAGE[0] - 28 * mm; height = PAGE[1] - 50 * mm
     scale = min(width / w, height / h)
+    dpi = im.info.get("dpi")                                                        # One that gives its resolution
+    if dpi and dpi[0] > 1: scale = min(scale, 72.0 / dpi[0])                        # is printed at its size, or smaller
     out = [Spacer(1, 2 * mm), Image(path, w * scale, h * scale)]
     if caption:
         out.append(Paragraph(inline(caption), ST["tnote"]))
@@ -201,8 +208,8 @@ def build(src, out):
         if para:
             story.append(Paragraph(inline(" ".join(para)), ST["body"])); para = []
         if items:
-            def numbered(t):                                                        # "**3.** ..." : the number is the bullet
-                m = re.match(r"\*\*(\d+\.)\*\*\s*(.*)", t, re.S)
+            def numbered(t):                                                        # "**3.** ..." or "**(3)** ..." : the number is the bullet
+                m = re.match(r"\*\*(\d+\.|\(\w+\))\*\*\s*(.*)", t, re.S)
                 return (m.group(1), m.group(2)) if m else ("•", t)
             story.append(ListFlowable([ListItem(Paragraph(inline(t), ST["item"]), leftIndent=6 * mm, value=v)
                                        for v, t in map(numbered, items)], bulletType="bullet", start="•", leftIndent=5 * mm,
