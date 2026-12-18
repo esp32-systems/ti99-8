@@ -31,7 +31,8 @@ MNEMONIC_COLUMN = 8
 OPERAND_WIDTH = 7                                                                   # Mnemonic field width.
 
 NO_OPERANDS = set("""IDLE RSET RTWP CKON CKOF LREX NOP RT PAGE EVEN UNL LIST UNLM LISTM RTN RTNC RTGR
-                     FEND EXIT $ELSE $REPEAT SCAN CONT EXEC RTNB""".split())               # (END may have one.)
+                     FEND EXIT $ELSE $REPEAT SCAN CONT EXEC RTNB OVF CARRY GT H HOME""".split())
+                                                                                    # (END may have one.)
 KEYWORDS = set("""THEN GOTO IF ELSE AND OR NOT XOR RAM VDP BIT TO WHILE UNTIL OF DO CASE FROM""".split())
 AREAS = set("""RAM ROM GROM VDP VRAM""".split())                                    # GPL RAM( ROM( ...
 
@@ -89,7 +90,7 @@ def tokens(text):
             i += 1; continue
         j = i
         while j < len(text) and text[j] != " ":
-            if text[j] == "'" or (text[j] == ":" and (j == i or text[j - 1] in ",(")):
+            if text[j] == "'" or (text[j] == ":" and (j == i or text[j - 1] in ",(+-*/")):
                 k = text.find(text[j], j + 1)
                 j = len(text) if k < 0 else k + 1
             else:
@@ -110,13 +111,18 @@ def split_macro(mnemonic, text):
                     n = k + 1; break
                 if w == "GOTO":
                     n = min(k + 2, len(words)); break
-        if n == 0:                                                                  # [.BITn] a [.op. b] [DO]
-            k = 0
-            if k < len(words) and words[k].startswith(".BIT"):
+        if n == 0:                                                                  # [.BITn] a [.NOT.]
+            k = 0                                                                   # [.op. b] [DO], or a
+            if k < len(words) and re.fullmatch(r"\.[A-Z]+\.", words[k]):             # flag : .CARRY.
                 k += 1
-            k += 1
-            if k < len(words) and re.fullmatch(r"\.[A-Z]+\.", words[k]):
-                k += 2
+            else:
+                if k < len(words) and words[k].startswith(".BIT"):
+                    k += 1
+                k += 1
+                if k < len(words) and words[k] == ".NOT.":
+                    k += 1
+                if k < len(words) and re.fullmatch(r"\.[A-Z]+\.", words[k]):
+                    k += 2
             if k < len(words) and words[k] == "DO":
                 k += 1
             n = min(k, len(words))
@@ -133,7 +139,7 @@ def case_operand(text, macro):
     out, i = [], 0
     while i < len(text):
         c = text[i]
-        if c == "'" or (c == ":" and (i == 0 or text[i - 1] in ", (")):             # Strings as they are.
+        if c == "'" or (c == ":" and (i == 0 or text[i - 1] in ", (+-*/")):       # Strings as they are.
             close = c
             j = i + 1
             while j < len(text):
@@ -209,7 +215,8 @@ def format_line(line, kind, state=None):
         m = re.match(r"(\S+)\s+FROM\s+(\S+)\s+TO\s+(\S+)(.*)$", rest)
         operand, comment = "%s FROM %s TO %s" % m.group(1, 2, 3), m.group(4).strip()
         macro = True                                                                # (FROM, TO : keywords)
-    elif upper in NO_OPERANDS or (upper == "END" and not re.match(r"[A-Z][A-Z0-9$_]*(\s|$)", rest)):
+    elif upper in NO_OPERANDS or (upper == "END" and not re.match(r"[A-Z][A-Z0-9$_]*(\s|$)", rest)) or \
+         (upper == "RAND" and kind == "gpl" and not re.match(r"[>0-9:@#*]", rest)):     # (RAND n, or RAND.)
         operand, comment = "", rest.strip()
     else:
         operand, comment = split_operand(rest, macro)
