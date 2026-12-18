@@ -51,4 +51,4 @@ Thumbs.db
 #       Programs assembled into the runtime's storage (run/hello.sh).
 #
 source/runtime/storage/*.bin
-documents/source/build/
+rom-source/build/

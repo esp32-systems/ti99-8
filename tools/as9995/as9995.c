@@ -3,7 +3,7 @@
 //
 //      Name :      as9995.c
 //      Purpose :   TMS9900 / TMS9995 assembler for the TI-99/8 system source, in its
-//                  reformatted form (documents/source : lower case mnemonics, PascalCase
+//                  reformatted form (rom-source : lower case mnemonics, PascalCase
 //                  names, ; comments). Like 64tass, it is given a list of files and assembles
 //                  them in order into one address space : there is no linker or link file.
 //      Date :      18th December 2026

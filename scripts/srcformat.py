@@ -2,7 +2,7 @@
 # *******************************************************************************************
 #
 #       Name :      srcformat.py
-#       Purpose :   Reformats the TI-99/8 system source (documents/source, as extracted from
+#       Purpose :   Reformats the TI-99/8 system source (rom-source, as extracted from
 #                   the 998Source disks) : PascalCase identifiers and comments, lower case mnemonics,
 #                   registers and keywords, comments after semicolons, end of line comments
 #                   aligned, the programmers' initials and dates (columns 73-80) removed.
@@ -17,7 +17,7 @@
 #                                                       assembler), gpl (GPL) or text (notes,
 #                                                       job control : only the initials go).
 #       srcformat.py --tree <original.zip> <directory>  The whole source, from the archive of
-#                                                       the original : diskN/name.asm / .gpl / .txt
+#                                                       the original : folder/name.asm / .gpl / .txt
 #       srcformat.py --check <original.zip> <directory> Checks the directory is the archive
 #                                                       reformatted, and that srcrestore.py gives
 #                                                       back the original (bar spacing, initials).
@@ -253,8 +253,30 @@ def format_text(text, kind):
     state = {}
     return "\n".join(format_line(l, kind, state) for l in lines) + "\n"
 
+#
+#       Where each file goes : a folder for each ROM's source (in the order it is built, which
+#       rom-source/Makefile gives), the files they include, the source of no ROM here,
+#       and the notes. (GROMDSR and GROMMAP are on two disks, the same : one file each.)
+#
+FOLDERS = {
+    "rom0":    "INTSIM XOPS BIPHAS FLTPT CSN SCREEN XMLTB1",
+    "rom1":    """BLWPTAB X3SUBS TRINSIC CNSXB STRING PSCAN99 X2SUBS FLMGRSUP PARSE BASSUP FORNEXT
+                  GSUBSUP ASSMSUP FILES XMLTB2""",
+    "grom0":   "MONITOR TAPEDSR GSUB",
+    "grom1":   "EDIT PSCAN GSUB2",
+    "grom2":   "FMEX",
+    "include": """EQUATE99 FPEQ EQUATEG E_EDIT E_FMEX E_GSUB2 E_MONIT E_MSG E_MSGERR E_PSCAN E_SUBS
+                  E_TAPE""",
+    "notes":   "ASSMALL BUG BURNIN CONTROL PLANS LINKSIM LINKSIM_ GROMMAP",
+}
+FOLDER = {name: folder for folder, names in FOLDERS.items() for name in names.split()}
+
+def folder_of(name):
+    """The folder of a file (its TI name) : other/ if it is in no ROM here."""
+    return FOLDER.get(name, "other")
+
 def tree(archive):
-    """{ diskN/name.ext : (original text, formatted text) } from the archive."""
+    """{ folder/name.ext : (original text, formatted text) } from the archive."""
     out = {}
     with zipfile.ZipFile(archive) as z:
         for entry in sorted(z.namelist()):
@@ -265,7 +287,7 @@ def tree(archive):
             kind = kind_of(name)
             text = z.read(entry).decode("latin-1")
             extension = {"asm": ".asm", "gpl": ".gpl", "text": ".txt"}[kind]
-            out[os.path.join(folder, name.lower() + extension)] = (text, format_text(text, kind))
+            out[os.path.join(folder_of(name), name.lower() + extension)] = (text, format_text(text, kind))
     return out
 
 def check(archive, directory):
