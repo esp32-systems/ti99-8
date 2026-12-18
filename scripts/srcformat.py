@@ -3,7 +3,7 @@
 #
 #       Name :      srcformat.py
 #       Purpose :   Reformats the TI-99/8 system source (documents/source, as extracted from
-#                   the 998Source disks) : PascalCase identifiers, lower case mnemonics,
+#                   the 998Source disks) : PascalCase identifiers and comments, lower case mnemonics,
 #                   registers and keywords, comments after semicolons, end of line comments
 #                   aligned, the programmers' initials and dates (columns 73-80) removed.
 #                   srcrestore.py converts the result back into a form that assembles.
@@ -51,6 +51,11 @@ def initials(line):
 def pascal(word):
     """An identifier in PascalCase : each run of letters capitalised, $ and _ kept."""
     return re.sub(r"[A-Za-z]+", lambda m: m.group(0)[0].upper() + m.group(0)[1:].lower(), word)
+
+def pascal_text(text):
+    """Comment text in PascalCase : each word capitalised (not hex after >, nor letters
+    joined to a number, as in 10ms ; don't stays don't)."""
+    return re.sub(r"(?<![>\w'])[A-Za-z][A-Za-z']*", lambda m: m.group(0)[0].upper() + m.group(0)[1:].lower(), text)
 
 def split_operand(text, macro):
     """(operand, comment) : the operand ends at the first space outside a string ; for the
@@ -161,6 +166,7 @@ def case_operand(text, macro):
 def comment_out(code, comment):
     """The code with its end of line comment, aligned (a ; already there is dropped)."""
     comment = comment[1:].strip() if comment.startswith(";") else comment
+    comment = pascal_text(comment)
     if not comment:
         return code.rstrip()
     code = code.rstrip()
@@ -182,7 +188,7 @@ def format_line(line, kind, state=None):
                 return pascal(m.group(1)) + m.group(2) + "fmt" + m.group(3)
             return line
     if line[0] == "*":                                                              # Full line comment.
-        return (";" + line[1:]).rstrip()
+        return (";" + pascal_text(line[1:])).rstrip()
     if line[0] == "?":                                                              # ?COPY, ?DIRECTORY
         word, _, rest = line.partition(" ")
         return (word.lower() + " " + rest.strip()).rstrip()
@@ -271,7 +277,7 @@ def check(archive, directory):
         first = [a if a.startswith("*") else re.sub(r"\s;", " ", a) for a in first]  # (; comments : the ; goes.)
         first = first[:len(back)]
         for a, b in zip(first, back):
-            if " ".join(a.split()) != " ".join(b.split()):
+            if " ".join(a.upper().split()) != " ".join(b.upper().split()):   # (Comments : any case.)
                 print("%s : %s <> %s" % (path, a, b)); errors += 1
     print("%d files, %d errors" % (len(tree(archive)), errors))
     return errors
