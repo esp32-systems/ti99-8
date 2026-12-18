@@ -69,15 +69,17 @@ $F840-$F86F answer only when PTGEN* (9901 P5, CRU bit 21) is 0 ; reset turns it 
 - The logical 64K is 16 pages of 4K. The top 4 address bits choose one of 16 map registers ; the physical address (24 bits, 16M) is the register's base plus the 12 bit offset.
 - A register is 32 bits : bit 31 write protect, bit 30 execute protect, bit 29 read protect, bits 28-24 zero, bits 23-0 the base. A base of $FF0000 means unmapped (the fixed logical areas : ROM0, SRAM, devices).
 - The fixed areas (ROM0 in 4A mode, SRAM, the device ports) are decoded before the mapper and do not use it.
-- The map is loaded from or saved to the SRAM (the map files at $8000 / $F000) by writing the mapper port : high nibble 0, bit 0 = 1 load, 0 save, bits 3-1 the file (MAME : offset (data & $0E) << 5, 64 bytes moved, so files would overlap : the header says 8 files of 64 bytes ; to be checked against the specification). The CPU is held (HOLD) while it happens.
+- The map is loaded from or saved to the SRAM by a byte write to the mapper port ($8810 4A mode, $F870 native) : bits 7-4 zero, bits 3-1 the file, bit 0 = 1 load, 0 save. 8 files of 64 bytes (16 registers x 4 bytes) at SRAM base + file x $40 ($8000-$81FF / $F000-$F1FF). The CPU is held (HOLD) during the 64 byte burst. (Mapper Specifications 3.2-3.3, Armadillo Product Specifications 3.15.2 ; the sources use LMAP0 = >01, RMAP0 = >00, LMAP1 = >03, LMAP2 = >05, RMAP3 = >06.)
+- A register in a file is 4 bytes : byte 0 the protect bits (bit 7 W, 6 X, 5 R, 4-0 zero), byte 1 PA23-16, bytes 2-3 PA15-0. The base is a full 24 bit value and is added to the 12 bit offset (it need not be 4K aligned, e.g. $000800).
 - Reading the port gives the protection violation flags (bits 7-5 = W, X, R) and clears them. A violation would pull 9901 INT1. MAME does not do the protection : the ROM may not need it.
-- The map is not set by hardware at power on : the ROM loads it. The 4A mode map from the MAME comments : pages 0-1 $FF0000 (ROM0), 2 $000800, 3 $001800, 4-7 $FF4000-$FF7000, 8-9 $FF0000 (SRAM, devices), A-F $002800-$007800. (Pages 2 / 3 look odd and are to be checked.)
+- The map is not set by hardware at power on : the ROM loads it. The reset code (ROM0 >0D2A) does `sbo 20`, `sbo 21`, a dummy PAS read (`movb @>2000`, Mapper Specifications 3.15), then expands the 32 byte table at ROM0 >0C0E into map file 0 at $8000 and loads it (`movb @>0D68,@>8810`, the byte >01). That map : pages 0-1 $FF0000, 2 $000800, 3 $001800, 4-7 $FF4000-$FF7000, 8-9 $FF0000, A-F $002800-$007800 (the 4A's 32K memory expansion in DRAM). It then reads each GROM base $9800-$983C.
 
 ## The physical map (MOFETTA)
 
 | Physical | Contents |
 | --- | --- |
 | $000000-$00FFFF | DRAM, 64K. |
+| $010000-$02FFFF | Expansion RAM, 128K (a card in the expansion box ; fitted in this emulator). The I/O port specification : the OS expects RAM to be contiguous from the on-board 64K. With it Extended BASIC II has over 170K free (Ninerpedia) and the p-System uses it for its stack and heap. |
 | $F00000-$F03FFF | Pascal ROM (pascal.u25a, 16K). |
 | $FF4000-$FF5FFF | The DSR space : the PEB cards, or a part of ROM1 when its CRU bit is on : CRU $2700 the internal DSR (ROM1 $4000-$5FFF), CRU $1700 the Hexbus DSR (ROM1 $6000-$7FFF). |
 | $FF5FF0-$FF5FFF | OSO's registers, with CRU $1700 on. |
@@ -107,11 +109,14 @@ The 9901 :
 | P5 (bit 21) | PTGEN* : 0 turns on the GROM libraries at $F840-$F86F. |
 | P6 | Cassette motor. P8 audio gate. P9 cassette out. |
 
+The July 1983 Armadillo specification (3.25.3) lists a different early layout (INT5 expansion box connected, INT6 joystick fire, four keyboard rows, INT12 an ID bit, P7 speed control) ; MAME's layout, from the real machine, is used here.
+
 The 9901's interrupt goes to the TMS9995's INT1. Nothing else is wired to the CPU's interrupts (INT4, NMI) in MAME. The keyboard (50 or 54 keys : the sources differ) is 14 columns of 5 rows, scanned by software ; Alpha Lock is column 0, row 4. rom1.u25 has the key tables (1qaz2wsx...).
 
 ## Timing and wait states
 
-- VAQUERRO adds wait states : 16 cycles after a GROM access and 8 after a VDP access. Another access in that time stops the CPU until the time is up.
+- VAQUERRO enforces a dead time after each GROM and VDP access : another access before it has expired holds the CPU NOT READY until it has. The Armadillo Product Specifications (3.32.4, 3.32.5) give 5.6us for GROMs (15 CLKOUT cycles) and 8us for the VDP (21.5 cycles), with no difference between VDP data and register accesses. (MAME counts 16 and 8, in its own units.) The emulator uses the specification's times.
+- "4A speed" is not a hardware mode : the ROM slows itself with a delay count kept at $849E (ASSM XMLs and XOPs : "Speed control delay value. Default to 5210 for approximate 99/4A speed match. Set to zero for full speed. Used as a decrementer on each VDP interrupt"). $849C is the keyboard debounce delay (default 1500 ; the reset code stores >05DC there). A 9901 bit (P7, "Speed Control Bit") is listed in the July 1983 specification but nothing found uses it.
 - Reaching physical memory through the mapper takes extra cycles (MAME : READY low for three clock phases).
 - The sound chip and speech also hold READY while busy.
 
@@ -143,9 +148,14 @@ Registers at $FF5FF8-$FF5FFE (read : data, status, control, transmit ; write : t
 
 /aux/claude/old/ti994a : about 1400 zips (Command Modules and Various), in the old split format : `.g` (GROM), `.c` (ROM bank 1), `.d` (ROM bank 2), with programs in two zips marked "Part 1 of 2" / "Part 2 of 2".
 
+## Sources
+
+- documents/source/disk1-6 : the 99/8 system source, extracted from WHTech's "998Source Disk1-6.DSK" (PC99 track dumps) with scripts/ti99disk.py. TMS9995 assembler (XOPS, X2SUBS, X3SUBS, XMLLNK, BLWPTAB, FLTPT, INTSIM the p-code interpreter, SBOOT the p-System secondary boot, ...) and GPL (MONITOR, GSUB, PSCAN, FMEX, EDIT, GROMDSR, ...). The equates are EQUATE99 and EQUATEG. XOPS assembles to exactly the code at ROM0 >1036.
+- scripts/dis9995.py : a TMS9995 disassembler for the ROMs.
+- documents/*.pdf : the WHTech 99/8 documents with selectable text ; the original scans are in documents/whtech.
+
 ## Open questions
 
-- The mapper's map files : file offsets and sizes, and the power on map (page 2 / 3 values).
 - Whether the TMS9995 really has no on-chip RAM and no decrementer (the MP9537).
 - The VDP : the V9958 used here starts with the MSX2 palette ; the TMS9918 colours must be set at reset.
 - Exact wait states, and the speed of 4A speed mode.

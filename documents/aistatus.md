@@ -4,15 +4,20 @@ Notes for picking the work up later.
 
 ## Where things are (2026-12-18)
 
-- plan.md : 16 stages ; stages 1-2 done (2026-12-18). A local git repository (no remote : the user said not to worry about a repository yet). hardware.md : the hardware as learnt so far.
+- plan.md : 16 stages ; stages 1-3 done (2026-12-18). A local git repository (no remote : the user said not to worry about a repository yet). hardware.md : the hardware as learnt so far.
 - documents/notes.md : the user's brief. documents/ti99_8.zip : the ROMs (MAME's ti99_8 set, 27 files, listed in hardware.md).
-- Sources read : MAME master, src/mame/ti/ti99_8.cpp and src/devices/bus/ti99/internal/998board.cpp / .h (read in full) ; Ninerpedia's TI-99/8 page (an overview : no maps or ports). Not yet read : the TI documents on WHTech / ti99.eu (mapper specification, I/O port specification, the commented OS / Hexbus DSR / GPL interpreter listings, memory map files).
+- Sources read : MAME master, src/mame/ti/ti99_8.cpp and src/devices/bus/ti99/internal/998board.cpp / .h (read in full) ; Ninerpedia's TI-99/8 page (an overview : no maps or ports). The WHTech 99/8 documents (converted in documents/, scans in documents/whtech) and the 99/8 source disks (documents/source).
 - Seen in the ROMs : rom0.u4's reset vector is WP $83E0, PC $0D2A (4A mode, the scratchpad workspace) ; rom1.u25 has the keyboard tables and the 4A's equate names (VSBW, KSCAN, DSRLNK...).
 
 ## Next
 
-- Stage 3 : read the TI documents (WHTech / ti99.eu) and disassemble rom0.u4 / rom1.u25 to settle hardware.md's open questions. The commented 99/8 source listings would help most.
-- Stage 3 before stage 4 : the open questions in hardware.md (the map files, the power on map) decide how the mapper is written.
+- Stage 4 : memory. The logical decoders for both modes, the SRAM, the mapper (load / save files, the adder, protection flags read at $8810 / $F870), the physical decoder (DRAM 64K + 128K expansion, ROM1, the cartridge window, the Pascal ROM), the dead times for GROM (5.6us) and VDP (8us).
+
+## Stage 3 (ROM study, done 2026-12-18)
+
+- The WHTech documents converted to text PDFs (documents/*.pdf) with the earlier documents' method (deskew, tesseract hOCR, ReportLab rebuild), plus a 2x upscale and blur before the OCR for these 200dpi bilevel scans. The schematic and the Vaquerro diagrams kept as images with hidden text. The script lives in the scratchpad (rebuild.py) : it is not part of the project.
+- The 99/8 source (6 PC99 track dump disks) extracted with scripts/ti99disk.py to documents/source. XOPS matches ROM0 >1036 exactly. The ROMs could be rebuilt only in part : the 9995 sources would assemble with a TI syntax assembler (xdt99), but the reset / interrupt code, most of ROM1, the Pascal and speech ROMs are not in the source, and the GPL uses TI's structured macro GPL assembler, which no current tool supports.
+- Settled : the mapper's command byte and file format, the power on map (ROM0 >0C0E), the start up (dummy PAS read, map file 0, GROM base reads, xop 4,5 INITM, the GPL interpreter), the dead times, "4A speed" being software ($849E).
 
 ## Stage 2 (CPU, done 2026-12-18)
 
@@ -37,6 +42,7 @@ Notes for picking the work up later.
 - Twin design as studio4 : one source for the Olimex ESP32-P4-PC board and the PC (SDL3). (notes.md)
 - The VDP is old/eloise6309's V9958, kept to the full MSX2 standard even though the machine only uses the MSX1 (TMS9918) modes. (notes.md)
 - MAME, Ninerpedia and the TI documents are references only : no code copied. (notes.md)
+- 128K expansion RAM in the design (user, 2026-12-18) : physical $010000-$02FFFF, contiguous with the 64K DRAM as the OS expects (I/O Port Specifications 3.2). Fitted by default.
 - 60Hz (ti99_8, TMS9118) is the default ; 50Hz an option. (user, 2026-12-18)
 - Storage : the SD card (a Hexbus disk drive on the storage : stage 12). No cassette needed. (user, 2026-12-18)
 - Cartridges (user, 2026-12-18) : the suffix convention (Classic99, FinalGROM 99, js99er), not a format of our own : nameC.bin (ROM $6000), nameD.bin (second bank), nameG.bin (GROM), name8.bin / 9 / 3 (larger banked ROMs). scripts/convertcarts.py makes them once from the TOSEC style zips in old/ti994a (Part 1 / Part 2 joined). The loader shows the title from the cartridge's header. Considered and not chosen : .rpk (MAME : zip + layout.xml, needs unzip and XML on the board), a .t8c of our own.
