@@ -116,7 +116,7 @@ The 9901's interrupt goes to the TMS9995's INT1. Nothing else is wired to the CP
 ## Timing and wait states
 
 - VAQUERRO enforces a dead time after each GROM and VDP access : another access before it has expired holds the CPU NOT READY until it has. The Armadillo Product Specifications (3.32.4, 3.32.5) give 5.6us for GROMs (15 CLKOUT cycles) and 8us for the VDP (21.5 cycles), with no difference between VDP data and register accesses. (MAME counts 16 and 8, in its own units.) The emulator uses the specification's times.
-- "4A speed" is not a hardware mode : the ROM slows itself with a delay count kept at $849E (ASSM XMLs and XOPs : "Speed control delay value. Default to 5210 for approximate 99/4A speed match. Set to zero for full speed. Used as a decrementer on each VDP interrupt"). $849C is the keyboard debounce delay (default 1500 ; the reset code stores >05DC there). A 9901 bit (P7, "Speed Control Bit") is listed in the July 1983 specification but nothing found uses it.
+- "4A speed" is not a hardware mode : the ROM slows itself with a delay count kept at $849E (ASSM XMLs and XOPs : "Speed control delay value. Default to >210 for approximate 99/4A speed match. Set to zero for full speed. Used as a decrementer on each VDP interrupt"). $849C is the keyboard debounce delay (default 1500 ; the reset code stores >05DC there). A 9901 bit (P7, "Speed Control Bit") is listed in the July 1983 specification but nothing found uses it.
 - Reaching physical memory through the mapper takes extra cycles (MAME : READY low for three clock phases).
 - The sound chip and speech also hold READY while busy.
 
@@ -150,7 +150,7 @@ Registers at $FF5FF8-$FF5FFE (read : data, status, control, transmit ; write : t
 
 ## Sources
 
-- documents/source/disk1-6 : the 99/8 system source, extracted from WHTech's "998Source Disk1-6.DSK" (PC99 track dumps) with scripts/ti99disk.py. TMS9995 assembler (XOPS, X2SUBS, X3SUBS, XMLLNK, BLWPTAB, FLTPT, INTSIM the p-code interpreter, SBOOT the p-System secondary boot, ...) and GPL (MONITOR, GSUB, PSCAN, FMEX, EDIT, GROMDSR, ...). The equates are EQUATE99 and EQUATEG. XOPS assembles to exactly the code at ROM0 >1036.
+- documents/source : the 99/8 system source (Extended BASIC II, its GPL, the XOP / XML support, INTSIM, the p-System secondary boot), from WHTech's "998Source Disk1-6.DSK" (scripts/ti99disk.py). original.zip holds the files as extracted. disk1-6 are them reformatted by scripts/srcformat.py (PascalCase identifiers, lower case mnemonics, ; comments aligned, the programmers' initials and dates gone) : .asm TMS9995, .gpl GPL, .txt notes and job control. scripts/srcrestore.py converts them back ; documents/source/Makefile restores them (make restore), checks the round trip (make check) and assembles the TMS9995 modules with xdt99's xas99 (make assemble). TI's GPL syntax ($IF macros, MOVE n FROM a TO b) has no assembler today. disk5/linksim.txt is the link : task INTSIM3, modules at >0000 (INTSIM, XOPS, ... : ROM0's XOPS is at >1036), >2000, >4030, >6000. XOPS assembles to exactly the code at ROM0 >1036.
 - scripts/dis9995.py : a TMS9995 disassembler for the ROMs.
 - documents/*.pdf : the WHTech 99/8 documents with selectable text ; the original scans and the source disk images are in documents/old.
 
