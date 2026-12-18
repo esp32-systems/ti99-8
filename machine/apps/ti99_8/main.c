@@ -82,6 +82,24 @@ static void WriteState(const char *fileName) {
 //
 static const char *typing = NULL;
 static int typeTimer = 180;
+static char typeBuffer[4096];                                                       // control.py's TYPE.
+
+/**
+ * @brief      Type text, as -type (control.py's TYPE) : false if still typing, or too long.
+ */
+bool MACHType(const char *text) {
+    if (MACHIsTyping() || strlen(text) >= sizeof(typeBuffer)) return false;
+    strcpy(typeBuffer,text);
+    typing = typeBuffer;typeTimer = 1;
+    return true;
+}
+
+/**
+ * @return     true while there is still text to type.
+ */
+bool MACHIsTyping(void) {
+    return typing != NULL && *typing != '\0';
+}
 
 static void TypeNext(void) {
     static int column = -1,bit = 0,stage = 0;                                       // Stage 1 : SHIFT down, 2 : the key.
@@ -103,6 +121,28 @@ static void TypeNext(void) {
 }
 
 static int speed = 100;                                                             // Percent of the real speed.
+
+/**
+ * @brief      -load <file>@<address> : a file into physical memory (hex, 24 bit), after the
+ *             reset : RAM only (the DRAM, the expansion RAM).
+ */
+static void LoadBinary(const char *argument) {
+    char name[FS_MAXFILENAMESIZE];
+    const char *at = strrchr(argument,'@');
+    if (at == NULL || at == argument || (size_t)(at - argument) >= sizeof(name)) { LOG("-load %s : <file>@<address>",argument);return; }
+    memcpy(name,argument,at - argument);name[at - argument] = '\0';
+    uint32_t address = (uint32_t)strtoul(at + 1,NULL,16);
+    int32_t handle = FSOpen(name);
+    if (handle < 0) { LOG("-load : can't open %s",name);return; }
+    uint8_t buffer[512];
+    int32_t n,total = 0;
+    while ((n = FSRead(handle,buffer,sizeof(buffer))) > 0) {
+        for (int i = 0;i < n;i++) MEMPhysicalPoke((address + total + i) & 0xFFFFFF,buffer[i]);
+        total += n;
+    }
+    FSClose(handle);
+    LOG("-load : %s, %d bytes at $%06X",name,(int)total,(unsigned)address);
+}
 
 void MACHReset(void) {
     ResetMachine();
@@ -153,6 +193,7 @@ int MAINPROGRAM(int argc,char *argv[]) {
     }
     #endif
     ResetMachine();
+    for (int i = 1;i < argc-1;i++) if (strcmp(argv[i],"-load") == 0) LoadBinary(argv[i+1]);
     MENUInitialise(cartDirectory,mute);
     MENUSetSpeed(speed);
     #ifdef CPU_DEBUGGER
@@ -172,7 +213,8 @@ int MAINPROGRAM(int argc,char *argv[]) {
         budget += (now - lastClock) * perMs;
         lastClock = now;
         if (budget > 20 * perMs) budget = 20 * perMs;                               // No catching up after a stall.
-        if (MENUUpdate()) budget = 0;                                               // The menu is up : stopped.
+        CTLUpdate();                                                                // control.py's commands.
+        if (MENUUpdate() || CTLIsPaused()) budget = 0;                              // The menu is up, or paused : stopped.
         uint64_t start = COMClockMicroseconds();
         while (budget > 0 && COMAppRunning()) {                                     // A line at a time.
             lineDebt += lineCycles;

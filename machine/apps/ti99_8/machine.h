@@ -75,7 +75,9 @@ void MEMCRUWrite(uint16_t bit,bool value);                                      
 bool MEMTrap(uint16_t pc);                                                          // Before each instruction (CPU_TRAP).
 bool MEMViolation(void);                                                            // A violation is pending (9901 INT1).
 uint32_t MEMPhysical(uint16_t address);                                             // The physical address of a logical one.
-void MEMSetCartridge(const uint8_t *bank,uint8_t *ram);                             // The cartridge as plain memory.
+void MEMSetCartridge(const uint8_t *bank,uint8_t *ram);
+uint8_t MEMPhysicalPeek(uint32_t pa);                                               // Plain memory only (else $FF).
+void MEMPhysicalPoke(uint32_t pa,uint8_t data);                                     // RAM only.                             // The cartridge as plain memory.
 
 //
 //      The CPU's view of memory : a page table for plain memory, else the decoders.
@@ -176,12 +178,21 @@ const char *CARTTitle(void);
 //
 void MENUInitialise(const char *directory,bool mute);
 void MENUSetSpeed(int percent);
+bool MENUIsUp(void);                                                               // The menu or the loader is up.
 bool MENUUpdate(void);                                                              // true : it is up, the machine stops.
 
 //
 //      main.c, for the menu.
 //
 void MACHReset(void);
+bool MACHType(const char *text);                                                    // Type it (as -type) : false if busy.
+bool MACHIsTyping(void);
 void MACHSetSpeed(int percent);
 const OUTVIDEOSOURCE *VIDVideoSource(void);
 void VIDSetMute(bool mute);
+
+//
+//      control.c : control.py's commands, over the serial link.
+//
+void CTLUpdate(void);
+bool CTLIsPaused(void);

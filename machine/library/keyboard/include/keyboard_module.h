@@ -36,3 +36,4 @@ APIX uint8_t KBDGetKey(void);
 APIX bool KBDIsKeyAvailable(void);
 APIX bool KBDIsKeyDown(uint8_t key);
 APIX bool KBDIsUSBKeyDown(uint8_t usbCode);
+APIX void KBDPressUSBKey(uint8_t usbCode);                                          // Pressed for 60ms (the control link).

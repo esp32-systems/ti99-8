@@ -6,4 +6,5 @@
   -cartdir <dir>   where the loader (F7) looks : ti99_8 on the storage if it is there, else the top
   -speed <percent> run at that speed (10-1000, 100 is the TI-99/8's)
   -mute            start with the sound off
+  -load <f>@<addr> a file into physical RAM (hex address, 24 bit) after the reset, for tests
 F10 : the menu (load or remove a cartridge, reset, sound, speed, debugger, quit). F7 : the cartridge loader.

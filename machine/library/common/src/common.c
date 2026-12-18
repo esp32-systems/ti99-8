@@ -41,8 +41,9 @@ void COMInitialise(void) {
     isInitialised = true;
     updateFunctionCount = 0;                                                        // No defined update functions
     usb_serial_jtag_driver_config_t config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
-    config.rx_buffer_size = 4096;config.tx_buffer_size = 4096;
-    usb_serial_jtag_driver_install(&config);                                        // Buffered USB Serial/JTAG, for the log.
+    config.rx_buffer_size = 16384;config.tx_buffer_size = 8192;                     // Room for control.py's commands.
+    usb_serial_jtag_driver_install(&config);                                        // Buffered USB Serial/JTAG : the log,
+                                                                                    // and the control link.
     usb_serial_jtag_vfs_use_driver();
 }
 
@@ -58,7 +59,65 @@ bool COMAppRunning(void) {
 
 // *******************************************************************************************
 //
-//      The serial link : UART0, on the UEXT connector (pin 3 TXD GPIO37, pin 4 RXD GPIO38,
+//      The serial link (control.py) : the USB-C port the log uses. The log is turned off
+//      while a program on the PC uses it, so the two don't mix.
+//
+// *******************************************************************************************
+
+/**
+ * @brief      Send a byte over the serial link, as it is (no CR added).
+ */
+void COMSerialWrite(uint8_t byte) {
+    fflush(stdout);                                                                 // After anything logged before it.
+    usb_serial_jtag_write_bytes(&byte,1,0);
+}
+
+/**
+ * @brief      Send bytes over the serial link, waiting for room, but not more than a second
+ *             (nothing may be reading them). They go in pieces : the driver takes no more
+ *             than its buffer holds at once.
+ */
+void COMSerialWriteBlock(const uint8_t *data,int count) {
+    fflush(stdout);
+    uint32_t start = COMClock();
+    while (count > 0 && COMClock() - start < 1000) {
+        int sent = usb_serial_jtag_write_bytes(data,(count > 1024) ? 1024 : count,pdMS_TO_TICKS(20));
+        if (sent > 0) { data += sent;count -= sent; }
+    }
+}
+
+/**
+ * @return     The next byte received on the serial link, or -1 if none has been.
+ */
+int COMSerialRead(void) {
+    uint8_t byte;
+    return (usb_serial_jtag_read_bytes(&byte,1,0) == 1) ? byte : -1;
+}
+
+static bool loggingOn = true;
+static vprintf_like_t espLogger = NULL;
+
+static int _NoLog(const char *format,va_list args) {
+    return 0;
+}
+
+/**
+ * @brief      Turn the log (LOG() and ESP-IDF's own) on or off.
+ */
+void COMSetLogging(bool on) {
+    if (on == loggingOn) return;
+    loggingOn = on;
+    if (on) {
+        esp_log_set_vprintf(espLogger);
+    } else {
+        fflush(stdout);
+        espLogger = esp_log_set_vprintf(_NoLog);
+    }
+}
+
+// *******************************************************************************************
+//
+//      The UART : UART0, on the UEXT connector (pin 3 TXD GPIO37, pin 4 RXD GPIO38,
 //      3.3V levels), 115200 baud, 8 bits, no parity, one stop bit. Installed the first time
 //      it is used. The log is not on it : that is on the USB-C port.
 //
@@ -90,15 +149,15 @@ static bool _COMUartStart(void) {
  *
  * @param[in]  byte  The byte.
  */
-void COMSerialWrite(uint8_t byte) {
-    if (!_COMUartStart()) return;
-    uart_write_bytes(SERIAL_UART,&byte,1);
+bool COMUartWrite(uint8_t byte) {
+    if (!_COMUartStart()) return true;                                              // (Lost, as on an open wire.)
+    return uart_write_bytes(SERIAL_UART,&byte,1) == 1;
 }
 
 /**
  * @return     The next byte received on the serial link (UEXT), or -1 if none has been.
  */
-int COMSerialRead(void) {
+int COMUartRead(void) {
     if (!_COMUartStart()) return -1;
     uint8_t byte;
     return (uart_read_bytes(SERIAL_UART,&byte,1,0) == 1) ? byte : -1;
@@ -125,6 +184,7 @@ void COMPrint(char *format,...) {
  * @param      s     string to write.
  */
 void COMWrite(char *s) {
+    if (!loggingOn) return;
     printf("%s",s);
     fflush(stdout);
 }

@@ -12,7 +12,7 @@
 #		make / make build 	compile every app for the board
 #		make clean 			remove every app's build directory
 #		make list 			show the apps that will be processed
-#		make emulators		build every app for the PC (SDL3), into build/<app>
+#		make emulators		build every app for the PC (SDL3), into build/<app> ; build/control
 #		make test			build the emulator and run the checks (scripts/test.py)
 #
 # *******************************************************************************************
@@ -32,6 +32,7 @@ emulators:
 		echo "==== $$app : emulator ====" ; \
 		$(MAKE) -C $$app emulator || exit 1; \
 	done
+	cp scripts/control.py build/control
 
 list:
 	@for app in $(APPS); do echo $$app; done

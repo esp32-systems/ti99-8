@@ -52,8 +52,12 @@ bool COMAppRunning(void);
 void COMAddUpdateFunction(COMUPDATEFUNCTION updateFunc);
 void COMUpdate(void);
 APIX char *COMPlatformName(void);
-APIX void COMSerialWrite(uint8_t byte);                                             // The serial link (on the board, UART0
-APIX int COMSerialRead(void);                                                       // on the UEXT connector) : next byte, or -1.
+APIX void COMSerialWrite(uint8_t byte);                                             // The serial link (control.py) : on
+APIX void COMSerialWriteBlock(const uint8_t *data,int count);                       // the board the USB-C port, on the PC
+APIX int COMSerialRead(void);                                                       // TCP (-control) or the terminal.
+APIX void COMSetLogging(bool on);                                                   // The log off while it is used.
+APIX bool COMUartWrite(uint8_t byte);                                               // The UART (on the board UART0, on the
+APIX int COMUartRead(void);                                                         // UEXT connector) : next byte, or -1.
 
 //
 //      The application's main function is MAINPROGRAM() : in the runtime, the SDL wrapper

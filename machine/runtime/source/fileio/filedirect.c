@@ -4,7 +4,7 @@
 //      Name :      filedirect.c
 //      Purpose :   Operations on complete files/directories (e.g. no open/close)
 //      Date :      4th December 2026
-//      Author :    Paul Robson (paul@robsons.org.uk)
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
 // *******************************************************************************************
 // *******************************************************************************************
@@ -44,6 +44,25 @@ int32_t FSDelete(char *fileName) {
 }
 
 /**
+ * @brief      Rename (or move) a file or directory.
+ *
+ * @param      oldName  Its name
+ * @param      newName  The new name, which must not exist
+ *
+ * @return     error code or 0
+ */
+int32_t FSRename(char *oldName,char *newName) {
+    CHECKFSAVAILABLE();                                                             // Storage available ?
+    char old[520];
+    if (!FSProcessFileName(&oldName)) return FSERR_BADNAME;
+    if (strlen(oldName) >= sizeof(old)) return FSERR_BADNAME;
+    strcpy(old,oldName);                                                            // (The name is in a static buffer.)
+    if (!FSProcessFileName(&newName)) return FSERR_BADNAME;
+    if (rename(old,newName) != 0) return FSMapErrorCode();
+    return 0;
+}
+
+/**
  * @brief      Create a directory, ignored if it already exists.
  *
  * @param      dirName  Directory to create
@@ -54,17 +73,12 @@ int32_t FSCreateDirectory(char *dirName) {
     CHECKFSAVAILABLE();                                                             // Storage available ?
     if (!FSProcessFileName(&dirName)) return FSERR_BADNAME;
     #ifdef _WIN32
-    mkdir(dirName);                                                                 // Windows (MinGW) has no permissions argument.
+    int r = mkdir(dirName);                                                         // Windows (MinGW) has no permissions argument.
     #else
-    mkdir(dirName,0755);
+    int r = mkdir(dirName,0755);
     #endif
-
-    #ifdef RUNTIME
-    if (errno == EAGAIN) return 0;                                                  // I have no idea why EAGAIN is returned here and I can't find anything online !
-    #endif                                                                          // This only seems to happen when it's a new directory.
-
-    if (errno == EEXIST || errno == 0) return 0;                                    // Ignore exist errors.
-    return FSMapErrorCode();
+    if (r == 0 || errno == EEXIST) return 0;                                        // (errno only means anything when it
+    return FSMapErrorCode();                                                        // failed.) Ignore exist errors.
 }
 
 /**

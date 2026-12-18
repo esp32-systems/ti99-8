@@ -11,7 +11,15 @@ Notes for picking the work up later.
 
 ## Next
 
-- Stage 11 next : the menu and command line, control.py (plan.md). Then 12 storage, 13 speech, 14 board, 15 documents (the user asked for 10-15, 2026-12-18).
+- The user asked for stages 10-15 (2026-12-18). 12 storage next, then 13 speech, 14 board, 15 documents.
+- Waiting for the board (it dropped off USB twice, 2026-12-18 : no /dev/ttyACM0) : upload (bootcart.h removed : the F7 loader and the SD card now), then build/control putall build/cartridges ti99_8, then check F7 loads one.
+
+## Stage 11 (menu, command line, control.py : done on the PC 2026-12-18)
+
+- machine/apps/ti99_8/control.c : the control server (old/dai-computer's protocol ; TI99CONTROL 1), CTLUpdate() each time round the main loop ; PAUSE stops the machine as the menu does. scripts/control.py (copied to build/control) ; documents/control.md.
+- Taken from old/dai-computer : the runtime's serial.c (-control TCP 6565, -serial TCP 6511 for the UART), the board's COMSerial* on the USB-C port with COMSetLogging (the UART functions renamed COMUart*), keyboard.c's KBDPressUSBKey (KBDIsKeyDown sees it too : the 9901 reads the main keys by character), and the runtime's file.c / directory.c / filedirect.c (FSRename ; fseek, fclose, closedir and mkdir no longer report a stale errno : WRITE / READ failed with -2 before).
+- -load <file>@<physical address> (RAM). -hold dropped : -type and control.py's key cover it.
+- make test : 36 checks, all pass (control : put, get, ls, key, screen, type, poke / peek, regs, menu F10 / Esc, shot, cart, eject ; -load).
 
 ## Stage 10 (cartridges, done 2026-12-18)
 

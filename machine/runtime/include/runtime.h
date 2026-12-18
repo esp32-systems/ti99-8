@@ -30,6 +30,8 @@
 #define AS_SCALEX   (2)
 #define AS_SCALEY   (2)
 
+bool SERListen(int port);                                                           // -control : the serial link on TCP
+bool SERListenUart(int port);                                                       // -serial : the UART on TCP
 void SYSOpen(bool muteSound,bool headless);
 int SYSPollUpdate(void);
 void SYSClose(void);

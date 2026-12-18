@@ -109,3 +109,6 @@ add_executable(runtime
 )
 
 target_link_libraries(runtime PRIVATE SDL3::SDL3)
+if(WIN32)
+    target_link_libraries(runtime PRIVATE ws2_32)                                   # serial.c : -control, -serial
+endif()

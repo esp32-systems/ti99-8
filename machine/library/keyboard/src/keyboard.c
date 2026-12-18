@@ -19,6 +19,8 @@
 #define REPEATDELAY     (500)                                                       // ms before a held key repeats,
 #define REPEATRATE      (70)                                                        // then ms between repeats.
 
+#define PRESSTIME       (60)                                                        // ms KBDPressUSBKey() holds a key for.
+
 #define MOD_SHIFT       (KEY_MOD_LSHIFT|KEY_MOD_RSHIFT)
 #define MOD_CTRL        (KEY_MOD_LCTRL|KEY_MOD_RCTRL)
 #define MOD_ALT         (KEY_MOD_LALT|KEY_MOD_RALT)
@@ -36,6 +38,9 @@ static uint8_t queueHead,queueTail;
 static bool usbDown[256];                                                           // Each USB code, modifiers as $E0-$E7.
 static bool keyDown[128];                                                           // Each key, by its unshifted character.
 static uint8_t modifiers;                                                           // Modifier byte of the last report.
+
+static uint8_t pressedKey;                                                          // USB code of KBDPressUSBKey()'s key, 0 if none.
+static uint32_t pressedUntil;                                                       // When it goes up.
 
 static uint8_t repeatKey;                                                           // USB code of the key repeating, 0 if none.
 static uint32_t repeatTime;                                                         // When it next repeats.
@@ -124,13 +129,14 @@ static bool _KBDReportHandler(USBREPORT *r) {
 }
 
 /**
- * @brief      Repeat the last key pressed while it is held.
+ * @brief      Repeat the last key pressed while it is held, and let go of KBDPressUSBKey()'s.
  */
 static void _KBDUpdate(void) {
     if (repeatKey != 0 && COMClock() >= repeatTime) {
         _KBDQueueKey(repeatKey);
         repeatTime = COMClock() + REPEATRATE;
     }
+    if (pressedKey != 0 && COMClock() >= pressedUntil) pressedKey = 0;              // KBDPressUSBKey()'s : up.
 }
 
 /**
@@ -145,7 +151,7 @@ void KBDInitialise(void) {
     queueHead = queueTail = 0;
     memset(usbDown,0,sizeof(usbDown));
     memset(keyDown,0,sizeof(keyDown));
-    modifiers = repeatKey = 0;
+    modifiers = repeatKey = pressedKey = 0;
     USBInstallHandler(_KBDReportHandler);
     COMAddUpdateFunction(_KBDUpdate);
 }
@@ -182,6 +188,7 @@ bool KBDIsKeyAvailable(void) {
 bool KBDIsKeyDown(uint8_t key) {
     if (key == KBD_MODIFIER) return (modifiers & (MOD_SHIFT|MOD_CTRL|MOD_ALT)) != 0;
     if (key >= 128) return false;
+    if (pressedKey != 0 && _KBDCharacter(pressedKey,false) == tolower(key)) return true;   // KBDPressUSBKey()'s.
     return keyDown[tolower(key)];
 }
 
@@ -194,5 +201,17 @@ bool KBDIsKeyDown(uint8_t key) {
  * @return     true if it is down.
  */
 bool KBDIsUSBKeyDown(uint8_t usbCode) {
-    return usbDown[usbCode];
+    return usbDown[usbCode] || (pressedKey != 0 && usbCode == pressedKey);
+}
+
+/**
+ * @brief      Press a key, for PRESSTIME ms, as if on the keyboard : for the control link, so
+ *             the emulator's own keys (F7, F8, F10, F12 and those in its menus) can be tested.
+ *             KBDIsUSBKeyDown() and KBDIsKeyDown() see it ; it gives no character.
+ *
+ * @param[in]  usbCode  USB key code
+ */
+void KBDPressUSBKey(uint8_t usbCode) {
+    pressedKey = usbCode;
+    pressedUntil = COMClock() + PRESSTIME;
 }

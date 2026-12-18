@@ -361,6 +361,13 @@ void MENUSetSpeed(int percent) {
 }
 
 /**
+ * @return     true if the menu or the loader is up.
+ */
+bool MENUIsUp(void) {
+    return state != CLOSED;
+}
+
+/**
  * @brief      Each time round the main loop : F10 and F7, and the keys while it is up.
  *
  * @return     true if it is up (the machine is stopped).

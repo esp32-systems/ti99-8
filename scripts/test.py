@@ -176,5 +176,63 @@ if wumpus and defender and mini:
 else:
     print("SKIP cartridges : none in build/cartridges (scripts/convertcarts.py)")
 
+#
+#       control.py (stage 11) : the emulator on the PC with -control, driven as the board is.
+#       -load puts a file in physical RAM first.
+#
+def control(*words):
+    """control.py -r <words> : its output (raises if it fails)."""
+    return subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "control.py"), "-r"] + list(words),
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60, check=True).stdout.decode()
+
+with tempfile.TemporaryDirectory() as tmp:
+    with open(os.path.join(tmp, "load.bin"), "wb") as f:
+        f.write(bytes([0x12, 0x34, 0x56, 0x78]))
+    emulator = subprocess.Popen([EMULATOR, "-headless", "-time", "60000", "-control", "-storage", tmp,
+                                 "-load", "load.bin@01F000"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        import time
+        time.sleep(1)
+        out = control("ppeek", "01F000", "4")
+        check("-load : in physical RAM at $01F000", "01F000  12 34 56 78" in out, out)
+        local = os.path.join(tmp, "local.bin")
+        with open(local, "wb") as f:
+            f.write(bytes(range(256)) * 40)                                         # Three WRITEs.
+        control("put", local, "sent.bin")
+        check("control : put", open(os.path.join(tmp, "sent.bin"), "rb").read() == bytes(range(256)) * 40)
+        control("get", "sent.bin", os.path.join(tmp, "back.bin"))
+        check("control : get", open(os.path.join(tmp, "back.bin"), "rb").read() == bytes(range(256)) * 40)
+        check("control : ls", "sent.bin" in control("ls"))
+        time.sleep(3)
+        control("key", "space")
+        time.sleep(3)
+        check("control : key, screen", "FOR TI EXTENDED BASIC II" in control("screen"))
+        control("type", "-w", "a")
+        time.sleep(4)
+        control("type", "-w", "10 PRINT 6*7\\nRUN\\n")
+        time.sleep(1)
+        check("control : type", "42" in [line.strip() for line in control("screen").split("\n")], control("screen"))
+        control("poke", "8300", "AB", "CD")
+        check("control : poke, peek", "8300  AB CD" in control("peek", "8300", "2"))
+        check("control : regs", "PC=" in control("regs") and "R15=" in control("regs"))
+        control("key", "f10")
+        time.sleep(0.5)
+        check("menu : F10 opens it", "the menu up" in control("status"))
+        control("key", "esc")
+        time.sleep(0.5)
+        check("menu : Esc closes it", "the menu up" not in control("status"))
+        control("shot", os.path.join(tmp, "shot.ppm"))
+        check("control : shot", open(os.path.join(tmp, "shot.ppm"), "rb").read(15) == b"P6\n640 480\n255\n")
+        if defender:
+            import shutil
+            shutil.copy(defender, os.path.join(tmp, "defender.ti8"))
+            check("control : cart", "Defender" in control("cart", "defender.ti8"))
+            control("eject")
+            check("control : eject", "(no cartridge)" in control("cart"))
+    except subprocess.CalledProcessError as e:
+        check("control : " + " ".join(e.cmd[3:]), False, e.stdout.decode())
+    finally:
+        emulator.kill()
+
 print("{0} failed".format(failures) if failures else "All passed")
 sys.exit(failures)

@@ -100,6 +100,8 @@ static void _Help(void) {
     printf("  -time <ms>       close after that many milliseconds\n");
     printf("  -screenshot <f>  save the screen (BMP) when it closes\n");
     printf("  -wav <file>      record the sound to a WAV file (with -headless)\n");
+    printf("  -control         the serial link (scripts/control.py) on TCP port 6565\n");
+    printf("  -serial          the UART (the board's UEXT connector) on TCP port 6511\n");
     #ifdef CPU_DEBUGGER
     printf("  -debug           start in the CPU debugger\n");
     #endif
@@ -121,6 +123,12 @@ int main(int argc,char *argv[]) {
         if (strcmp(argv[i],"-screenshot") == 0 && i+1 < argc) screenshot = argv[i+1]; // -screenshot <file> : at the end
         if (strcmp(argv[i],"-time") == 0 && i+1 < argc) stopTime = atoi(argv[i+1]);  // -time <ms> : stop after that long
         if (strcmp(argv[i],"-wav") == 0 && i+1 < argc) wav = argv[i+1];             // -wav <file> : record the sound (headless)
+        if (strcmp(argv[i],"-control") == 0 && !SERListen(6565)) {                  // -control : the serial link on TCP
+            printf("-control : can't listen on port 6565.\n");return 1;
+        }
+        if (strcmp(argv[i],"-serial") == 0 && !SERListenUart(6511)) {               // -serial : the UART on TCP
+            printf("-serial : can't listen on port 6511.\n");return 1;
+        }
     }
     if (headless && debug) {                                                        // It couldn't be seen, or left.
         printf("-debug and -headless can't be used together.\n");

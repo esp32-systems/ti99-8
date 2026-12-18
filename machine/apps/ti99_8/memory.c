@@ -173,6 +173,22 @@ static void _UpdatePages(void) {
 }
 
 /**
+ * @brief      A physical address's byte, if it is plain memory (else $FF) : control.py's PPEEK.
+ */
+uint8_t MEMPhysicalPeek(uint32_t pa) {
+    uint8_t *p = _PhysicalMemory(pa & 0xFFFFFF,false);
+    return p == NULL ? 0xFF : *p;
+}
+
+/**
+ * @brief      Write a physical address's byte, if it is RAM : control.py's PPOKE.
+ */
+void MEMPhysicalPoke(uint32_t pa,uint8_t data) {
+    uint8_t *p = _PhysicalMemory(pa & 0xFFFFFF,true);
+    if (p != NULL) *p = data;
+}
+
+/**
  * @brief      The cartridge's ROM bank (8K, at $FF6000) and its RAM (4K, at $FF7000), as
  *             plain memory : NULL for none (the MEMD_CARTRIDGE device then answers).
  */
