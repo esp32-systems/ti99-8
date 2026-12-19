@@ -11,8 +11,15 @@ Notes for picking the work up later.
 
 ## Next
 
-- The user asked for stages 10-15 (2026-12-18). 12 storage next, then 13 speech, 14 board, 15 documents.
+- The user asked for stages 10-15 (2026-12-18). 12 storage done (2026-12-19) ; 13 speech next.
 - Waiting for the board (it dropped off USB twice, 2026-12-18 : no /dev/ttyACM0) : upload (bootcart.h removed : the F7 loader and the SD card now), then build/control putall build/cartridges ti99_8, then check F7 loads one.
+
+## Stage 12 (storage, done 2026-12-19)
+
+- hexbus.c : OSO a byte at a time ; a message (device, command, LUN, record, buffer length, data length, data) goes to drive.c when complete, its reply (length, data, status) read back while REN is on. drive.c : devices 100-104 (100 is DSK1), the DSR's commands (rom-source/rom1/hexbus.asm), whole files held in memory while open and written back as TIFILES on close or reset.
+- The catalog : OPEN #1:"HEXBUS.CA.101",INPUT,DISPLAY,FIXED 80 (the DSR opens it itself : other attributes give error 130) ; each LINPUT is command >0E with the record number counted by the DSR, record n being file n. At the end, error 130 (ON ERROR).
+- make test : 7 storage checks, typed into Extended BASIC II at -speed 1000. The board build compiles (not run there).
+- Also in this stage : the cartridge loader opens folders (scripts/groupcarts.py makes them), control.py lists in pages and putall copies subdirectories, the debugger's CY, the Pac-Man fix (7 of the 268 cartridges trigger it), the VDP reduced to a V9938 (user, 2026-12-19).
 
 ## Stage 11 (menu, command line, control.py : done on the PC 2026-12-18)
 

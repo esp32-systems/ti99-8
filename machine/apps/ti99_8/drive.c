@@ -29,7 +29,8 @@
 //      $05 Restore     to the record number
 //      $06 Delete      data : the file name
 //      $0C Verify      data : a record to compare with the next
-//      $0E Catalog     (HEXBUS.CA.10n) a line of text a file, the next each time
+//      $0E Catalog     (OPEN "HEXBUS.CA.10n",INPUT,DISPLAY,FIXED 80 : the DSR opens it
+//                      itself) : record n is a line of text about the drive's file n
 //      $13 Sector      a disk image (dskN.dsk) : the record number is the sector ; with
 //                      256 bytes of data it is written, else read
 //      $19 Load        data : the file name ; reply : the program (no more than the buffer)
@@ -95,7 +96,6 @@ typedef struct _OpenFile {
 } OPENFILE;
 
 static OPENFILE files[MAX_OPEN];
-static int catalogNext[DRIVES];                                                     // The catalog's next entry.
 
 // *******************************************************************************************
 //
@@ -519,14 +519,14 @@ static int _Status(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *length
 }
 
 //
-//      Catalog : a line a file, "NAME       TYPE      SIZE" ; the next each time.
+//      Catalog : record n is file n's line, "NAME       TYPE      SIZE".
 //
 static int _Catalog(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *length) {
     char path[32],line[64];
     snprintf(path,sizeof(path),"ti99_8/dsk%d",drive);
     int32_t d = FSOpenDirectory(path);
     if (d < 0) return E_EOF;
-    int want = m->record ? m->record - 1 : catalogNext[drive-1]++,n = 0;
+    int want = m->record,n = 0;                                                     // (The DSR counts the records.)
     FSOBJECTINFO info;
     int32_t e;
     bool found = false;
@@ -550,7 +550,7 @@ static int _Catalog(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *lengt
         break;
     }
     FSCloseDirectory(d);
-    if (!found) { catalogNext[drive-1] = 0;return E_EOF; }
+    if (!found) return E_EOF;
     int n2 = (int)strlen(line);
     if (n2 > m->bufferLength) n2 = m->bufferLength;
     memcpy(reply,line,n2);*length = (uint16_t)n2;
@@ -591,7 +591,6 @@ int DRVMessage(const HEXMESSAGE *m,uint8_t *reply,uint16_t *length) {
     int drive = _Drive(m->device);
     if (drive == 0) return -1;
     *length = 0;
-    if (m->command != 0x0E) catalogNext[drive-1] = 0;
     switch (m->command) {
         case 0x00: return _Open(m,drive,reply,length);
         case 0x01: return _Close(m);
@@ -625,5 +624,4 @@ void DRVReset(void) {
         if (files[i].dirty) _Pack(files + i);
         _Free(files + i);
     }
-    memset(catalogNext,0,sizeof(catalogNext));
 }

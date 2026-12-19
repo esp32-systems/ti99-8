@@ -19,6 +19,8 @@
 #       title screen, the menu, Extended BASIC II running a program typed in (-type), and
 #       CALL SOUND's tone. The screen is read as text (-state's ROWnn) and its colours from
 #       -screenshot.
+#       Stage 12 (the storage) : Extended BASIC II saving, loading, writing and reading files on
+#       the Hexbus drives, and their catalog.
 #
 # *******************************************************************************************
 
@@ -175,6 +177,49 @@ if wumpus and defender and mini:
     check("cartridge : Mini Memory's RAM at >7000", "M7000 =12" in text, text)
 else:
     print("SKIP cartridges : none in build/cartridges (scripts/convertcarts.py)")
+
+#
+#       Storage (stage 12) : the Hexbus drives (drive.c), DSK1-DSK4 as ti99_8/dskN on the
+#       storage. Extended BASIC II at 10 times the speed (-speed 1000), so the typing is quick.
+#
+def basic(storage, typed, ms):
+    """Extended BASIC II with typed typed in, on the storage given : the screen."""
+    return screen(state(["-storage", storage, "-speed", "1000", "-type", " \\p\\pa\\p\\p\\p" + typed], ms))
+
+with tempfile.TemporaryDirectory() as tmp:
+    program = ('10 OPEN #1:"DSK1.SEQ",OUTPUT,DISPLAY,VARIABLE 80\\n'
+               '20 FOR I=1 TO 3::PRINT #1:"LINE";I::NEXT I::CLOSE #1\\n'
+               '30 OPEN #1:"DSK1.SEQ",INPUT,DISPLAY,VARIABLE 80\\n'
+               '40 IF EOF(1) THEN 60\\n'
+               '50 INPUT #1:A$::PRINT A$::GOTO 40\\n'
+               '60 CLOSE #1\\n'
+               '70 OPEN #2:"DSK2.REL",RELATIVE,INTERNAL,UPDATE,FIXED 20\\n'
+               '80 FOR I=0 TO 4::PRINT #2,REC I:I*10::NEXT I\\n'
+               '90 INPUT #2,REC 3:X::PRINT "REC3";X::CLOSE #2\\n'
+               '100 OPEN #1:"DSK1.GONE",OUTPUT::CLOSE #1::DELETE "DSK1.GONE"\\n'
+               'RUN\\n\\p\\pSAVE DSK1.FILES\\n\\p\\p')
+    text = basic(tmp, program, 16000)
+    check("storage : a DISPLAY VARIABLE file written and read", "LINE 1\nLINE 2\nLINE 3" in
+          "\n".join(line.strip() for line in text.split("\n")), text)
+    check("storage : a RELATIVE INTERNAL FIXED file", "REC3 30" in text, text)
+    dsk1, dsk2 = os.path.join(tmp, "ti99_8", "dsk1"), os.path.join(tmp, "ti99_8", "dsk2")
+    files = sorted(os.listdir(dsk1)) if os.path.isdir(dsk1) else []
+    check("storage : DSK1 is ti99_8/dsk1, DELETE", files == ["FILES", "SEQ"], str(files))
+    header = open(os.path.join(dsk1, "FILES"), "rb").read(16) if "FILES" in files else b""
+    check("storage : SAVE makes a TIFILES PROGRAM file", header[:8] == b"\x07TIFILES" and header[10] & 1 == 1,
+          header.hex())
+    rel = os.path.join(dsk2, "REL")
+    header = open(rel, "rb").read(16) if os.path.exists(rel) else b""
+    check("storage : DSK2 : INT/FIX 20, 5 records", header[:8] == b"\x07TIFILES" and header[10] == 0x02 and
+          header[13] == 20 and header[14] == 5, header.hex())
+    text = basic(tmp, "OLD DSK1.FILES\\n\\p\\pLIST 100\\n", 8000)
+    check("storage : OLD", '>LIST 100' in text and '100 OPEN #1:"DSK1.GONE",OUTP' in text, text)
+    catalog = ('10 ON ERROR 40\\n20 OPEN #1:"HEXBUS.CA.101",INPUT,DISPLAY,FIXED 80\\n'
+               '30 LINPUT #1:A$::PRINT A$::GOTO 30\\n40 PRINT "END"\\nRUN\\n')
+    text = basic(tmp, catalog, 10000)
+    lines = [line.strip() for line in text.split("\n")]
+    check("storage : the catalog (HEXBUS.CA.101)", any(l.startswith("FILES      PROGRAM ") for l in lines) and
+          "SEQ        DIS/VAR 80    2" in lines and "END" in lines, text)
 
 #
 #       control.py (stage 11) : the emulator on the PC with -control, driven as the board is.
