@@ -21,5 +21,5 @@
 #include "output_module.h"                                                          // The picture and sound sources
 #include "sound_module.h"                                                           // Sound output
 #include "tms9995_module.h"                                                         // TMS9995 CPU
-#include "vdp_module.h"                                                             // V9958 (TMS9918 modes) video
+#include "vdp_module.h"                                                             // V9938 (TMS9918 modes) video
 #include "sn76496_module.h"                                                         // SN76496 sound

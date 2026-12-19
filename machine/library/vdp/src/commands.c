@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      commands.c
-//      Purpose :   V9958 command engine.
+//      Purpose :   V9938 command engine.
 //      Date :      6th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk)
 //
@@ -59,17 +59,21 @@ typedef struct _PixelFormat {
 static PIXELFORMAT pf;
 
 /**
- * @brief      Work out the pixel format for the current mode. In G1-G3, MULTICOLOUR and
- *             the text modes they work as in G7, as on the V9958 with R#25 CMD set. With CMD
- *             clear they do the same here (on the chip they are only meant for G4-G7).
+ * @brief      Work out the pixel format for the current mode. The V9938's commands work
+ *             only in G4-G7 (the V9958's R#25 CMD bit, which lets them work in the other
+ *             modes, is not there).
+ *
+ * @return     false if it is not one of those modes : commands do nothing.
  */
-static void _CMDSetFormat(void) {
+static bool _CMDSetFormat(void) {
     switch(VDPGetScreenMode()) {
         case VM_GRAPHIC4: pf = (PIXELFORMAT){ 256,4,2,128,0x0F,1,2,7 };break;
         case VM_GRAPHIC5: pf = (PIXELFORMAT){ 512,2,4,128,0x03,2,1,7 };break;
         case VM_GRAPHIC6: pf = (PIXELFORMAT){ 512,4,2,256,0x0F,1,2,8 };break;
-        default:          pf = (PIXELFORMAT){ 256,8,1,256,0xFF,0,3,8 };break;
+        case VM_GRAPHIC7: pf = (PIXELFORMAT){ 256,8,1,256,0xFF,0,3,8 };break;
+        default:          return false;
     }
+    return true;
 }
 
 /**
@@ -553,7 +557,7 @@ void VDPCommandColourWritten(uint8_t value) {
     vdp.status[7] = value;
     vdp.cmd.pending = true;
     if (vdp.commandRunning && (vdp.cmd.command == CMD_HMMC || vdp.cmd.command == CMD_LMMC)) {
-        _CMDSetFormat();
+        if (!_CMDSetFormat()) { _CMDEnd();return; }                                 // (The mode changed.)
         _CMDTransferWrite(value);
     }
 }
@@ -564,7 +568,7 @@ void VDPCommandColourWritten(uint8_t value) {
 void VDPCommandStatus7Read(void) {
     vdp.cmd.pending = true;
     if (vdp.commandRunning && vdp.cmd.command == CMD_LMCM) {
-        _CMDSetFormat();
+        if (!_CMDSetFormat()) { _CMDEnd();return; }
         if (_CMDTransferNext()) {
             _CMDSetColour(_CMDReadDot(vdp.cmd.x,vdp.cmd.y));
             _CMDSetSourceX(vdp.cmd.x);
@@ -581,9 +585,9 @@ void VDPCommandStatus7Read(void) {
  */
 void VDPCommandStart(uint8_t value) {
     int cmd = value >> 4,logic = value & 0x0F;
-    _CMDSetFormat();
     vdp.commandRunning = false;                                                     // Any command in progress is stopped.
     vdp.cmd.command = 0;
+    if (!_CMDSetFormat()) { _CMDEnd();return; }                                     // Not G4-G7 : nothing happens.
     switch(cmd) {
         case CMD_STOP:
             break;

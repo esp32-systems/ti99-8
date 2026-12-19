@@ -159,7 +159,7 @@ Registers at $FF5FF8-$FF5FFE (read : data, status, control, transmit ; write : t
 ## Open questions
 
 - Whether the TMS9995 really has no on-chip RAM and no decrementer (the MP9537).
-- The VDP : the V9958 used here starts with the MSX2 palette ; the TMS9918 colours must be set at reset.
+- The VDP : the V9938 used here starts with the MSX2 palette ; the TMS9918 colours must be set at reset.
 - Exact wait states, and the speed of 4A speed mode.
 - The roles of HOMBRE and SKUNK, and the interrupt level sense at $FFE000.
 - The cartridge's ROM banking (the 4A's $6000 write bank switch) through the mapper.

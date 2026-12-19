@@ -36,7 +36,7 @@ Completed stages are in italics.
 | Native mode | All mapped except SRAM $F000-$F7FF, sound $F800, VDP $F810, speech $F820, GROMs $F830-$F86F, mapper $F870. |
 | Mapper | 16 pages of 4K, each to a 24 bit physical base, with W / X / R protection. Maps loaded from / saved to the SRAM. |
 | Physical | DRAM $000000-$00FFFF, 128K expansion RAM $010000-$02FFFF, Pascal ROM $F00000, DSRs $FF4000, cartridge $FF6000-$FF9FFF, ROM1 $FFA000-$FFDFFF. |
-| Video | TMS9118 / TMS9129 : here the eloise6309 V9958, 16K of its VRAM used. 9901 INT2. |
+| Video | TMS9118 / TMS9129 : here a V9938 (eloise6309's V9958, reduced), 16K of its VRAM used. 9901 INT2. |
 | Sound | SN76496, 3.579545MHz. |
 | Speech | TMS5200 family, 32K speech ROM. |
 | Keyboard | 9901 P0-P3 column, INT6-INT10 rows ; columns 14 / 15 the joysticks. |

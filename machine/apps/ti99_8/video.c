@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      video.c
-//      Purpose :   The VDP (the library's V9958, used in its TMS9918 modes) and the sound
+//      Purpose :   The VDP (the library's V9938, used in its TMS9918 modes) and the sound
 //                  chip, on the machine : their ports, the picture, the sound, the frame.
 //      Date :      18th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
@@ -68,7 +68,7 @@ static void _RenderLine(int y,uint8_t *pixels) {
     uint8_t line[VDP_LINE_MAX];
     int n = VDPRenderLine(y / 2,line);
     if (n == 640) { memcpy(pixels,line,640);return; }
-    if (n != 320) { memset(pixels,OUT_VIDEO_BLACK,OUT_VIDEO_WIDTH);return; }        // RGB lines : not in TMS9918 modes.
+    if (n != 320) { memset(pixels,OUT_VIDEO_BLACK,OUT_VIDEO_WIDTH);return; }        // (Never : 320 or 640.)
     for (int x = 0;x < 320;x++) pixels[2*x] = pixels[2*x+1] = line[x] & 15;
 }
 

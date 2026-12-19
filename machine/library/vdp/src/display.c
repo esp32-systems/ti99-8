@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      display.c
-//      Purpose :   V9958 display : draws each line of the picture from VRAM.
+//      Purpose :   V9938 display : draws each line of the picture from VRAM.
 //      Date :      6th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk)
 //
@@ -14,12 +14,9 @@
 //      192 or 212 lines, is centred in it with the border colour above and below. Each line
 //      is 320 pixels, the 256 dots of the picture and 32 each side, or 640 for the 512 dot
 //      modes. A pixel is a colour number : a palette entry 0-15, or in GRAPHIC7 the colour
-//      itself (GGGRRRBB). In the YJK modes the picture's lines are 320 RGB colours instead
-//      (VDP_LINE_RGB). On the board this runs on core 1, in the display task.
+//      itself (GGGRRRBB). On the board this runs on core 1, in the display task.
 //
-//      Horizontal scroll (R#25-R#27) : the bitmap modes draw the part shown straight from
-//      VRAM. The pattern modes draw the page, or both pages with SP2, into a buffer and copy
-//      the part that is shown. Sprites are not scrolled. The text modes do not scroll.
+//      The V9938 has no horizontal scroll (the V9958's R#25-R#27) and no YJK modes.
 //
 
 #if defined(__GNUC__) && !defined(__clang__)                                        // Stop GCC making loops into memset()
@@ -50,7 +47,6 @@ static uint8_t spriteChain[256];                                                
 static int16_t spanFrom[8],spanTo[8];                                               // Dots covered by each sprite shown.
 static int spanCount;
 static uint8_t lineR2;                                                              // R#2 for the page being drawn.
-static uint8_t pageBuffer[1024];                                                    // Pattern mode pages, when scrolled.
 
 /**
  * @return     Lines in the picture, 192 or 212.
@@ -230,14 +226,6 @@ static void KEEPINRAM(_VDPPatterns)(int y,uint8_t *p,const uint8_t *cmap,bool gr
 }
 
 /**
- * @return     R#2 for the even (left) or odd (right) page, A15 (bit 5) cleared or set.
- */
-static inline uint8_t _VDPPageR2(uint8_t r2,int page) {
-    return page ? r2 : (r2 & ~0x20);                                                // As the chip : the even page has A15
-                                                                                    // clear, the odd one is R#2 as it is.
-}
-
-/**
  * @return     The start of a line of a page in the bitmap modes G4 to G7.
  *
  * @param[in]  mode  Screen mode
@@ -318,39 +306,18 @@ static void KEEPINRAM(_VDPBitmapBytes)(VDPSCREENMODE mode,const uint8_t *src,int
 }
 
 /**
- * @brief      Draw a line of the bitmap modes G4 to G7, scrolled horizontally, straight
- *             from VRAM : the bytes shown, wrapping round the page (or onto the other page
- *             with SP2). In G4 and G5 the picture can start half way through a byte ; then
- *             the dot(s) before it are drawn into the border, which is drawn afterwards.
+ * @brief      Draw a line of the bitmap modes G4 to G7 straight from VRAM.
  *
  * @param[in]  mode     Screen mode
  * @param[in]  y        Line in the page, 0-255
  * @param      p        Where the 256 or 512 dots go
- * @param[in]  shift    How far it is moved left, in 256 dot units
- * @param[in]  pages    1, or 2 with SP2
  * @param[in]  r2       R#2, for the page.
  */
-static void KEEPINRAM(_VDPBitmap)(VDPSCREENMODE mode,int y,uint8_t *p,int shift,int pages,uint8_t r2,
+static void KEEPINRAM(_VDPBitmap)(VDPSCREENMODE mode,int y,uint8_t *p,uint8_t r2,
                                   const uint8_t *cmap,const uint8_t *cmapOdd) {
-    bool half = (mode == VM_GRAPHIC4 || mode == VM_GRAPHIC5);                       // 128 bytes a line, 2 units a byte.
-    int lineBytes = half ? 128 : 256;
-    int dotsPerByte = (mode == VM_GRAPHIC5) ? 4 : (mode == VM_GRAPHIC7) ? 1 : 2;
-    int byte = half ? shift >> 1 : shift,count = lineBytes;
-    if (half && (shift & 1)) {                                                      // Starts half way through a byte.
-        p -= dotsPerByte / 2;
-        count++;
-    }
-    int total = lineBytes * pages;
+    int lineBytes = (mode == VM_GRAPHIC4 || mode == VM_GRAPHIC5) ? 128 : 256;
     if (mode != VM_GRAPHIC7) _VDPMakeDotTables(mode,cmap,cmapOdd);
-    while (count > 0) {                                                             // Up to 3 runs, split where it wraps.
-        int page = byte / lineBytes,offset = byte % lineBytes;
-        int n = lineBytes - offset;
-        if (n > count) n = count;
-        const uint8_t *src = _VDPBitmapLine(mode,y,(pages == 2) ? _VDPPageR2(r2,page) : r2) + offset;
-        _VDPBitmapBytes(mode,src,n,p);
-        p += n * dotsPerByte;count -= n;
-        byte = (byte + n) % total;
-    }
+    _VDPBitmapBytes(mode,_VDPBitmapLine(mode,y,r2),lineBytes,p);
 }
 
 /**
@@ -474,31 +441,6 @@ static void KEEPINRAM(_VDPBorder)(uint8_t *p,int from,int to,VDPSCREENMODE mode)
 }
 
 /**
- * @brief      Get the horizontal scroll (R#25 SP2, R#26 and R#27).
- *
- * @param[in]  mode   Screen mode
- * @param[out] pages  Pages across : 1, or 2 with SP2.
- *
- * @return     How far the picture is moved left, in 256 dot units (2 dots in G5 and G6),
- *             0 to 256*pages-1 : R#26 only. R#27 moves it 0-7 dots right, which the
- *             callers do (_VDPFineScroll()), the dots it leaves showing the border.
- */
-static int KEEPINRAM(_VDPHorizontalScroll)(VDPSCREENMODE mode,int *pages) {
-    *pages = 1;
-    if (mode == VM_TEXT1 || mode == VM_TEXT2) return 0;                             // The text modes don't scroll (R#26).
-    if (vdp.reg[25] & R25_SP2) *pages = 2;
-    int coarse = vdp.reg[26] & ((*pages == 2) ? 0x3F : 0x1F);                       // 8 dots left, H08 only used with SP2
-    return coarse * 8;
-}
-
-/**
- * @return     R#27 : the picture is moved this many dots (of 256) right, in every mode.
- */
-static inline int _VDPFineScroll(void) {
-    return vdp.reg[27] & 7;
-}
-
-/**
  * @brief      Draw a line of one page of the picture in the text and pattern modes, as
  *             chosen by lineR2.
  */
@@ -510,34 +452,6 @@ static void KEEPINRAM(_VDPDrawPage)(VDPSCREENMODE mode,int y,uint8_t *p,const ui
         case VM_GRAPHIC1:       _VDPPatterns(y,p,cmap,true);break;
         default:                _VDPPatterns(y,p,cmap,false);break;                 // G2, G3
     }
-}
-
-// *******************************************************************************************
-//
-//      The YJK modes (G7 with YJK set in R#25) : SCREEN 12, and with YAE SCREEN 10 and 11.
-//
-//      Each 4 dots (from a VRAM address that is a multiple of 4) share J and K, 6 bit signed
-//      numbers in the low 3 bits of their bytes (KL KH JL JH), and each has its own Y in the
-//      top 5 bits. R = Y+J, G = Y+K, B = (5Y-2J-K)/4, each limited to 0-31. With YAE, bit 3
-//      is an attribute : when set, the top 4 bits are a palette colour instead.
-//
-//      The border, and the left 8 dots with MSK, are palette colour R#7 & 15 (as openMSX,
-//      not a G7 colour) ; the sprites use the palette.
-//
-//      These lines are drawn as three channels (blue, green, red) of 320 words, each word
-//      chosen by the 5 bit level from a table the caller gives. VDPRenderLine() gives the
-//      levels themselves and makes them into RGB555.
-//
-// *******************************************************************************************
-
-static const uint32_t *yjkLevels = NULL;                                            // The table yjkLimit was made for,
-static uint32_t yjkLimit[128];                                                      // n+32 -> levels[n limited to 0-31]
-
-/**
- * @return     A 3 bit level as 5 bits.
- */
-static inline int _VDPLevel5(int v) {
-    return (v << 2) | (v >> 1);
 }
 
 /**
@@ -565,119 +479,14 @@ static bool KEEPINRAM(_VDPPictureLine)(int line,int scale,int *left,int *y,uint8
 }
 
 /**
- * @return     true if a line is a line of a YJK mode, which VDPRenderLine() gives as
- *             VDP_LINE_RGB, and VDPRenderLineLevels() can draw. All of them are, the
- *             border lines too, as the border is a palette colour, which a G7 line can't show.
- *
- * @param[in]  line  Line, 0-239
- */
-bool KEEPINRAM(VDPLineIsRGB)(int line) {
-    (void)line;
-    return VDPGetScreenMode() == VM_GRAPHIC7 && (vdp.reg[25] & R25_YJK) != 0;
-}
-
-/**
- * @brief      Draw a line of a YJK mode's picture (VDPLineIsRGB() true) as three channels.
- *
- * @param[in]  line      Line, 0-239
- * @param      channels  Blue, green and red, 320 words each, one after the other.
- * @param[in]  levels    The word for each level, 0-31. It must stay the same table.
- */
-void KEEPINRAM(VDPRenderLineLevels)(int line,uint32_t *channels,const uint32_t *levels) {
-    uint32_t *chB = channels,*chG = channels + 320,*chR = channels + 640;
-    int left = BORDER_256,y = 0;
-    uint8_t r2 = vdp.reg[2];
-    bool picture = _VDPPictureLine(line,1,&left,&y,&r2,true);
-    if (levels != yjkLevels) {                                                      // Levels, limited to 0-31.
-        yjkLevels = levels;
-        for (int i = 0;i < 128;i++) yjkLimit[i] = levels[(i < 32) ? 0 : (i > 63) ? 31 : i - 32];
-    }
-    uint32_t palB[16],palG[16],palR[16];                                            // The palette, and the border (a G7 colour)
-    for (int i = 0;i < 16;i++) {
-        const uint8_t *pe = vdp.palette[i];
-        palB[i] = levels[_VDPLevel5(pe[0] & 7)];palG[i] = levels[_VDPLevel5(pe[1] & 7)];
-        palR[i] = levels[_VDPLevel5((pe[0] >> 4) & 7)];
-    }
-    int c7 = vdp.reg[7] & 15;                                                       // The border is a palette colour in
-    uint32_t bordB = palB[c7],bordG = palG[c7],bordR = palR[c7];                    // the YJK modes (as openMSX).
-    if (!picture) {                                                                 // Border, or blanked : all border.
-        for (int x = 0;x < 320;x++) { chB[x] = bordB;chG[x] = bordG;chR[x] = bordR; }
-        return;
-    }
-
-    int pages,shift = _VDPHorizontalScroll(VM_GRAPHIC7,&pages);                     // The groups the dots shown are in,
-    int total = 256 * pages,byte = shift & ~3,skip = shift & 3;                     // which never cross a page edge.
-    int count = (256 + skip + 3) & ~3;
-    int fine = _VDPFineScroll();
-    int x = left + fine - skip;                                                     // The dots before the picture go in the
-    uint8_t attribute = (vdp.reg[25] & R25_YAE) ? 0x08 : 0x00;
-    bool tp = (vdp.reg[8] & R8_TP) != 0;                      // border, which is drawn afterwards.
-    const uint32_t *limit = yjkLimit + 32;
-    while (count > 0) {                                                             // Up to 3 runs, split where it wraps.
-        int page = byte >> 8,offset = byte & 255,n = 256 - offset;
-        if (n > count) n = count;
-        const uint8_t *src = _VDPBitmapLine(VM_GRAPHIC7,y,(pages == 2) ? _VDPPageR2(r2,page) : r2) + offset;
-        for (int g = 0;g < n;g += 4,src += 4) {
-            int k = (src[0] & 7) | ((src[1] & 7) << 3),j = (src[2] & 7) | ((src[3] & 7) << 3);
-            k = (k ^ 32) - 32;j = (j ^ 32) - 32;                                    // 6 bit signed.
-            const uint32_t *limR = limit + j,*limG = limit + k;
-            int jb = 2 - 2 * j - k;
-            for (int i = 0;i < 4;i++,x++) {
-                uint32_t v = src[i];
-                if (v & attribute) {                                                // Attribute : a palette colour, 0
-                    v >>= 4;                                                        // the backdrop unless TP is set.
-                    if (v == 0 && !tp) { chB[x] = bordB;chG[x] = bordG;chR[x] = bordR; }
-                    else { chB[x] = palB[v];chG[x] = palG[v];chR[x] = palR[v]; }
-                } else {
-                    int yv = v >> 3;
-                    chR[x] = limR[yv];chG[x] = limG[yv];chB[x] = limit[(5 * yv + jb) >> 2];
-                }
-            }
-        }
-        count -= n;byte = (byte + n) % total;
-    }
-    for (x = 0;x < left + fine;x++) { chB[x] = bordB;chG[x] = bordG;chR[x] = bordR; }   // The borders (R#27's too).
-    for (x = left + 256;x < 320;x++) { chB[x] = bordB;chG[x] = bordG;chR[x] = bordR; }
-
-    if ((vdp.reg[8] & R8_SPD) == 0) {                                               // Sprites, from the palette.
-        if (_VDPSprites(y,true)) {
-            for (int n = 0;n < spanCount;n++) {
-                for (x = spanFrom[n];x < spanTo[n];x++) {
-                    int c = spriteColour[x];
-                    if (c != 0) { c &= 15;chB[left + x] = palB[c];chG[left + x] = palG[c];chR[left + x] = palR[c]; }
-                }
-            }
-        }
-        _VDPSpritesClear();
-    }
-    int mask = (vdp.reg[25] & R25_MSK) ? 8 : fine;                                  // Mask the left 8 dots, or R#27's
-    for (x = left;x < left + mask;x++) { chB[x] = bordB;chG[x] = bordG;chR[x] = bordR; }   // (no sprites there).
-}
-
-/**
- * @brief      Draw a line of a YJK mode's picture as RGB555 colours.
- *
- * @return     VDP_LINE_RGB
- */
-static int _VDPLineRGB(int line,uint8_t *pixels) {
-    static uint32_t identity[32],channels[3 * 320];
-    if (identity[31] == 0) for (int i = 0;i < 32;i++) identity[i] = i;
-    VDPRenderLineLevels(line,channels,identity);
-    uint16_t *p = (uint16_t *)(void *)pixels;
-    for (int x = 0;x < 320;x++) p[x] = (channels[640 + x] << 10) | (channels[320 + x] << 5) | channels[x];
-    return VDP_LINE_RGB;
-}
-
-/**
  * @brief      Draw one line of the display.
  *
  * @param[in]  line    Line, 0-239
  * @param      pixels  Where the pixels go, VDP_LINE_MAX of them.
  *
- * @return     Pixels in the line, 320 or 640, or VDP_LINE_RGB : 320 RGB555 colours.
+ * @return     Pixels in the line, 320 or 640.
  */
 int KEEPINRAM(VDPRenderLine)(int line,uint8_t *pixels) {
-    if (VDPLineIsRGB(line)) return _VDPLineRGB(line,pixels);
     VDPSCREENMODE mode = VDPGetScreenMode();
     bool wide = (mode == VM_TEXT2 || mode == VM_GRAPHIC5 || mode == VM_GRAPHIC6);
     int scale = wide ? 2 : 1,width = (256 + 2 * BORDER_256) * scale;
@@ -700,27 +509,14 @@ int KEEPINRAM(VDPRenderLine)(int line,uint8_t *pixels) {
         else cmap[0] = cmapOdd[0] = vdp.reg[7] & 15;
     }
 
-    int pages,shift = _VDPHorizontalScroll(mode,&pages);
-    int fine = _VDPFineScroll() * scale;
-    uint8_t *q = p + fine;                                                          // The background, moved right (into the
-    if (bitmap) {                                                                   // right border, drawn afterwards).
-        _VDPBitmap(mode,y,q,shift,pages,r2,cmap,cmapOdd);
-    } else if (shift == 0) {                                                        // Not scrolled : straight to the line.
-        lineR2 = (pages == 2) ? _VDPPageR2(r2,0) : r2;
-        _VDPDrawPage(mode,y,q,cmap);
-    } else {                                                                        // Scrolled : the page(s), then the part shown.
-        for (int page = 0;page < pages;page++) {
-            lineR2 = (pages == 2) ? _VDPPageR2(r2,page) : r2;
-            _VDPDrawPage(mode,y,pageBuffer + page * 256 * scale,cmap);
-        }
-        int total = 256 * scale * pages,dots = 256 * scale,first = total - shift * scale;
-        if (first > dots) first = dots;                                             // Dots before it wraps round.
-        const uint8_t *src = pageBuffer + shift * scale;
-        for (int x = 0;x < first;x++) q[x] = src[x];
-        for (int x = first;x < dots;x++) q[x] = pageBuffer[x - first];
+    if (bitmap) {
+        _VDPBitmap(mode,y,p,r2,cmap,cmapOdd);
+    } else {
+        lineR2 = r2;
+        _VDPDrawPage(mode,y,p,cmap);
     }
-    _VDPBorder(pixels,0,left + fine,mode);                                                 // The borders, after the picture, as G4
-    _VDPBorder(pixels,left + 256 * scale,width,mode);                               // and G5 can draw into them.
+    _VDPBorder(pixels,0,left,mode);                                                 // The borders.
+    _VDPBorder(pixels,left + 256 * scale,width,mode);
 
     if (mode != VM_TEXT1 && mode != VM_TEXT2 && (vdp.reg[8] & R8_SPD) == 0) {      // Sprites.
         bool mode2 = !(mode == VM_GRAPHIC1 || mode == VM_GRAPHIC2 || mode == VM_MULTICOLOUR);
@@ -740,7 +536,5 @@ int KEEPINRAM(VDPRenderLine)(int line,uint8_t *pixels) {
         }
         _VDPSpritesClear();
     }
-    if (vdp.reg[25] & R25_MSK) _VDPBorder(p,0,8 * scale,mode);                      // Mask the left 8 dots (16 in G5, G6).
-    else if (fine != 0) _VDPBorder(p,0,fine,mode);                                  // No sprites in R#27's dots (as openMSX).
     return width;
 }

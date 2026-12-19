@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      ports.c
-//      Purpose :   V9958 ports, registers and status registers.
+//      Purpose :   V9938 ports, registers and status registers.
 //      Date :      6th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -106,7 +106,8 @@ static void _VDPIncrementAddress(void) {
  * @param[in]  value  Value written
  */
 void VDPRegisterWritten(int reg,uint8_t value) {
-    if (reg > 46) return;                                                           // No such register.
+    if (reg > 46 || (reg >= 24 && reg < 32)) return;                                // No such register (R#25-R#27
+                                                                                    // are the V9958's).
     uint8_t old = vdp.reg[reg];
     vdp.reg[reg] = value;
     switch(reg) {
@@ -255,9 +256,9 @@ static uint8_t _VDPReadStatusRegister(int reg) {
             vdp.status[0] &= 0x1F;
             VDP_UNLOCK(save);
             break;
-        case 1:                                                                     // FH is cleared by reading. ID is 2 (V9958)
+        case 1:                                                                     // FH is cleared by reading. ID is 0 (V9938)
             save = VDP_LOCK();
-            v = vdp.status[1] | (2 << 1);
+            v = vdp.status[1];
             vdp.status[1] = 0;
             VDP_UNLOCK(save);
             break;

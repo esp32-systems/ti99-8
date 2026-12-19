@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      vdp_module_local.h
-//      Purpose :   V9958 emulation internals.
+//      Purpose :   V9938 emulation internals.
 //      Date :      6th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk)
 //
@@ -39,7 +39,7 @@ typedef struct _VDPCommand {
 //      The whole of the VDP's state.
 //
 typedef struct _VDPState {
-    uint8_t reg[64];                                                                // Control registers R#0..R#46 (rest unused)
+    uint8_t reg[64];                                                                // Control registers R#0..R#23, R#32..R#46 (rest unused)
     uint8_t status[10];                                                             // Status registers S#0..S#9 (S#2 is made on reading)
     uint8_t palette[16][2];                                                         // Palette : 0RRR0BBB, 00000GGG
     uint32_t address;                                                               // VRAM address (17 bits)
@@ -89,10 +89,6 @@ extern portMUX_TYPE vdpLock;
 #define R9_LN           (0x80)
 #define R9_IL           (0x08)
 #define R9_EO           (0x04)
-#define R25_YAE         (0x10)
-#define R25_YJK         (0x08)
-#define R25_MSK         (0x02)
-#define R25_SP2         (0x01)
 
 #define S0_F            (0x80)
 #define S0_5S           (0x40)
