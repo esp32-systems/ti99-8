@@ -80,7 +80,7 @@ build/ti99_8 [options]
 | `-time <ms>` | close after that many milliseconds |
 | `-screenshot <file>` | save the screen (BMP) when it closes |
 | `-wav <file>` | record the sound to a WAV file (with `-headless`) |
-| `-type <text>` | press keys, one at a time, from 3s after the start : `\n` is Enter, `\p` waits a second |
+| `-type <text>` | press keys, one at a time, from 3s after the start : `\n` is Enter, `\p` waits a second, `\cX` is CTRL and X |
 | `-load <file>@<addr>` | a file into physical RAM (hex address, 24 bit) after the reset |
 | `-state <file>` | write the CPU, the map, the screen as text and more to a file at the end (for the checks) |
 | `--help` | list them |

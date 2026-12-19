@@ -341,8 +341,8 @@ def Main():
                                 up down left right pageup pagedown enter esc tab space
                                 delete backspace minus equals lbracket rbracket semicolon
                                 quote comma period slash a-z 0-9 (f10 down enter ...)
-  type <text>                   type text : \\n is ENTER, \\p a second's pause. -w waits until
-                                it is all typed
+  type <text>                   type text : \\n is ENTER, \\p a second's pause, \\cX CTRL and X.
+                                -w waits until it is all typed
   status                        paused, typing, the menu up
   screen                        show the screen's text (24 lines)
   shot [local]                  the picture, as a PPM file (default shot.ppm)

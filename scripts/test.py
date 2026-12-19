@@ -40,7 +40,7 @@ def check(name, ok, detail=""):
 def run(args, ms=1500):
     """Run the emulator headless for ms milliseconds with the options given."""
     return subprocess.run([EMULATOR, "-headless", "-time", str(ms)] + args,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=max(60, ms // 1000 + 30))
 
 def read_bmp(name):
     """A 24 or 32 bit BMP as (width, height, pixel(x, y) -> (r, g, b)), top line y = 0."""
@@ -282,6 +282,10 @@ with tempfile.TemporaryDirectory() as tmp:
     text = psystem(tmp, "X\\p\\p#4:HELLO\\n" + "\\p" * 8, 35000)
     lines = [line.strip() for line in text.split("\n")]
     check("p-System : HELLO run", all("PASCAL ON THE 99/8 {0}".format(i) in lines for i in (1, 2, 3)), text)
+    text = psystem(tmp, "E\\p\\p\\p\\p\\n\\p\\p\\pI\\pPROGRAM T;BEGIN WRITELN(6*7) END.\\cC\\p\\pQ\\p\\pW\\p\\p#4:T\\n" +
+                   "\\p" * 5 + "E" + "\\p" * 5 + "C\\p\\p\\p#4:T\\n\\p\\p#4:T\\n" + "\\p" * 16 + "X\\p\\p#4:T\\n" + "\\p" * 5, 90000)
+    check("p-System : typed in the Editor (CTRL C), written, compiled, run", "42" in
+          [line.strip() for line in text.split("\n")], text)
 
 #
 #       control.py (stage 11) : the emulator on the PC with -control, driven as the board is.

@@ -12,6 +12,7 @@ Notes for picking the work up later.
 ## Next
 
 - The user asked for stages 10-15 (2026-12-18) : all done (2026-12-19). 16 Pascal next.
+- Stage 16 in progress : see ucsd.md's Progress. Done since d107177 : the Editor by keys (CTRL C, `\cX`), its check, make install, the GROM libraries question settled. test.py's run() timeout now grows with -time (the 90s Editor check went past 60s). Left : step 1's manuals (Editor.pdf and Filer.pdf typeset, the rest to do), step 6 (the GROMs as source), the Assembler / Linker.
 
 ## Stages 14 and 15 (board, documents : done 2026-12-19)
 

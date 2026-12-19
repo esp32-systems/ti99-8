@@ -34,12 +34,13 @@ So the p-machine, the ROM and the GROMs work. The missing part is the disks.
 
 ## Progress (2026-12-19, later)
 
-- **Step 1 (documents) : started.** The P-Code Card manual is typeset (documents/pascal/P-Code Card.pdf, its source in /aux/claude/ti99-8-text/pascal). The Editor, Filer and Utilities manuals are made into pages and OCR'd, ready to proofread. The typesetter's fonts moved in the reinstall : a copy with the Arch paths (/usr/share/fonts/liberation, TTF/DejaVuSans.ttf) is used from the scratchpad ; eloise's own was not changed.
+- **Step 1 (documents) : started.** The P-Code Card manual is typeset (documents/pascal/P-Code Card.pdf, its source in /aux/claude/ti99-8-text/pascal). The Editor, Filer and Utilities manuals are typeset (documents/pascal/Editor.pdf, Filer.pdf, Utilities.pdf). The typesetter's fonts moved in the reinstall : a copy with the Arch paths (/usr/share/fonts/liberation, TTF/DejaVuSans.ttf) is kept with ocr.py in /aux/claude/ti99-8-text/pascal/tools (run with a venv that has reportlab ; RapidOCR for ocr.py) ; eloise's own was not changed. The Compiler manual is typeset (documents/pascal/Compiler.pdf). Turtlegraphics.pdf (a third-party unit for the 4A ; its disk does not run on the 99/8 : see the Turtlegraphics disk below) and the 4A p-System Guide.pdf are there too. Next : the Assembler / Linker.
 - **Steps 2-4 : done for the main case.** The p-System reads the disks through the Hexbus. Hexbus command $12 reads sectors (data : the first sector, the count, two bytes each, low first) and $13 writes them (the same, then the sectors). drive.c answers both on ti99_8/dskN.dsk images. It asks only for drives 101 and 102 : DSK1 is #4, DSK2 is #5. With the 4A's disks, IV.12 lists the volumes and runs the IV.0 Filer and Editor. The IV.0 compiler compiles a program to #4, and X(ecute runs it.
 - **Step 5 (the p-code card) :** not needed.
 - **Step 7 :** make test has 6 p-System checks : the command line, #5 listed, the Filer, HELLO compiled, HELLO.CODE written, HELLO run. scripts/ucsddisk.py puts HELLO.TEXT on the image first.
 - **Step 8 :** documents/pascal.md, the p-System's own guide (the user, 2026-12-19).
-- **Still to do :** the rest of step 1 ; step 6 (the GROMs as source) ; the Assembler and Linker ; the Editor driven by keys (the ETX key on the 99/8) ; the open questions below.
+- **Still to do :** the rest of step 1 ; step 6 (the GROMs as source) ; the Assembler and Linker ; the open questions below.
+- **The Editor by keys : done.** ETX is CTRL C, as on the 4A ; -type and control.py's type have `\cX` for CTRL X. make test types a program in the Editor, writes, compiles and runs it (7 p-System checks, 56 in all). documents/pascal.md has the keys. make install / uninstall (PREFIX, ~/.local by default) copies the emulator and the tools.
 
 ## The material
 
@@ -72,6 +73,11 @@ So the p-machine, the ROM and the GROMs work. The missing part is the disks.
 
 ## Open questions
 
-- $F850 / $F860, or $F880 / $F8C0 (equate99.asm), for libraries 1 and 2 ? (It all works with $F850 / $F860 ; whether libraries 1 and 2 are read at all is not checked.)
+- ~~$F850 / $F860, or $F880 / $F8C0 (equate99.asm), for libraries 1 and 2 ?~~ Settled (2026-12-19) : $F850 / $F860. Traced over a boot, the Filer, the Editor and a compile, the p-System reads all three libraries ($F840 about 61K bytes in 307 runs, $F850 12K in 29, $F860 418 bytes in 140 short runs : data looked up). Nothing reads a GROM port at $F880 / $F8C0, which go through the mapper.
 - Is the "Temporary, disk based" secondary boot what these ROMs use, or did it move into the GROMs ?
 - How much of the 4A's IV.0 software IV.12 can run.
+
+### The Turtlegraphics disk (tried, not working)
+
+turtle.dsk (pascal.hansotten.com) is a PC99 track dump : converted to sectors it is TURTLE: (720 blocks, 40 files), Anders Persson's unit for the 4A's p-code card. On the 99/8 it stops with "VDP RAM space not reserved for graphics". It is tied to the 4A's IV.0 : the VDP at >8800 / >8C00 (the 99/8 native mode's is at >F810 / >F812), the PME's workspace at >8380, its VDP register copies at >2810 (IV.12 has a table, >8000 >81F0 ... >8717, at >2ED8 / >6D48 / >FACC / >D108), the keyboard buffer pointers at >288A / >288C, the VDP reservation words at >2780 / >2782, >2CC6 (the screen width) and a ROM routine at >47D2 (the screen put back). IV.12 at the prompt uses VDP RAM only at >0000->0C7F (the 4A's text mode layout : the colour table at >0BC0, sprites at >0C00), so no reservation is needed.
+A port needs the assembly units reassembled, and the 4A's assembler (ASM-LNK) does not yet work on IV.12 : every instruction after .PROC is "error 18 : invalid structure" (.PROC itself is not taken), with 9900.OPCODES on #4 and #5. That is the first thing to look at.

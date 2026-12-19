@@ -106,7 +106,7 @@ bool MACHIsTyping(void) {
 
 static void TypeNext(void) {
     static int column = -1,bit = 0,stage = 0;                                       // Stage 1 : SHIFT down, 2 : the key.
-    static bool shift = false,enter = false;
+    static bool shift = false,enter = false,control = false;
     if (stage == 1) { T9901ForceKeys(column,(uint16_t)(1 << bit));stage = 2;typeTimer = 6;return; }
     if (stage == 2) {                                                               // Let go.
         T9901ForceKeys(column,0);T9901ForceKeys(0,0);
@@ -116,9 +116,15 @@ static void TypeNext(void) {
     char ch = *typing++;
     if (ch == '\\' && *typing == 'p') { typing++;typeTimer = 60;return; }       // \p : a second's pause.
     if (ch == '\\' && *typing == 'n') { ch = '\n';typing++; }
+    control = false;
+    if (ch == '\\' && *typing == 'c' && typing[1] != '\0') {                       // \c : CTRL and the next key.
+        control = true;ch = (char)tolower((unsigned char)typing[1]);typing += 2;
+    }
     if (!T9901FindKey(ch,&column,&bit,&shift)) return;
     enter = (ch == '\n');
-    if (shift) { T9901ForceKeys(0,1 << 7);stage = 1;typeTimer = 2;return; }       // SHIFT first.
+    if (shift || control) {                                                         // SHIFT or CTRL first.
+        T9901ForceKeys(0,(uint16_t)((shift ? 1 << 7 : 0) | (control ? 1 << 8 : 0)));stage = 1;typeTimer = 2;return;
+    }
     T9901ForceKeys(column,(uint16_t)(1 << bit));
     stage = 2;typeTimer = 6;
 }

@@ -96,15 +96,36 @@ HELLO FROM THE 99/8 2
 HELLO FROM THE 99/8 3
 ```
 
-The compiler writes HELLO.CODE to #4. Typing the program in with the Editor (E, I(nsert, the text, ETX, Q(uit, W(rite) should work too, but is not tried yet : see the keys below.
+The compiler writes HELLO.CODE to #4.
+
+Or with the Editor : E, Return (no workfile), I(nsert, type the program, then CTRL C (ETX) to end the insertion. Q(uit, W(rite and a name (`#4:T`) save it as #4:T.TEXT ; E(xit goes back to the command line, and C(omp and X(ecute as above.
 
 ## The keys
 
-The p-System reads the 99/8's keyboard; the PC keys are those of documents/use.md (Alt is FCTN, the arrows are FCTN E S D X, Escape is FCTN 9 ...). The p-System's own special keys (ETX to end an insertion in the Editor, the flush and stop keys ...) are described in TI's manuals in documents/pascal, from the 4A; which 99/8 keys they are is yet to be checked.
+The p-System reads the 99/8's keyboard ; the PC keys are those of documents/use.md (Ctrl is CTRL, Alt is FCTN). Its special keys are the 4A's (TI's Editor manual, page 8) :
+
+| Key | TI keys | PC keys | |
+| --- | --- | --- | --- |
+| <etx> | CTRL C | Ctrl C | ends a command, keeping the changes (an insertion ...) |
+| <esc> | CTRL . | Ctrl . | ends a command, dropping the changes |
+| <tab> | CTRL I | Ctrl I | the next tab |
+| <del> / <ins> | FCTN 1 / FCTN 2 | Delete / Insert | a character, in X(ch |
+| <break> | FCTN 4 | Alt 4 | stop the program |
+| <stop> | FCTN 5 | Alt 5 | suspend the program until pressed again |
+| <alpha lock> | FCTN 6 | Alt 6 | upper case on and off |
+| <screen left> / <screen right> | FCTN 7 / FCTN 8 | Alt 7 / Alt 8 | the text 20 columns left / right |
+| <line del> | FCTN 9 | Escape, Alt 9 | delete the line |
+| { } [ ] | FCTN F, G, R, T | Alt F, G, R, T | (the PC's own [ and ] work too) |
+| the arrows | FCTN E S D X | the arrows | |
+
+ETX, ESC, line delete and the arrows were tried on the emulator ; the others are as the 4A's manual has them. Note that the PC's Escape key is the TI's BACK (FCTN 9), which the p-System takes as line delete, not escape : use Ctrl . for escape.
+
+In -type and control.py's type, `\cC` presses CTRL C.
 
 ## What is known not to work, or not tried
 
 - **Drives:** only #4 and #5. DSK3 (#9 on the 4A) is not asked for.
 - **Not tried yet:** the Assembler and Linker (ASM-LNK.DSK); Turtlegraphics; the 4A's other disks (UCSD-UTI, turtle).
+- **On the board:** the same as on the PC : HELLO compiled and run there (2026-12-19).
 - **Formatting:** G(o's "Format a new disk" is not tried. A blank image can be made by copying one and clearing its directory with the Filer's Z(ero.
 - **Dates:** files written on EDT-FIL got the date 7-May-84, from the volume's directory, not today's. S(et date shows 13 September 1983 at the start.
