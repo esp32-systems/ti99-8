@@ -53,6 +53,10 @@ Files go to and from the board over its USB-C port with `build/control` (documen
 
 The TMS5220 speech synthesizer and its vocabulary ROMs are built in, as on the real machine : `CALL SAY` and `CALL SPGET` in Extended BASIC II, mixed with the sound.
 
+## The p-System
+
+The menu's "[B] FOR P-SYSTEM" starts the UCSD p-System. Its disks are images on the storage (`ti99_8/dsk1.dsk`, `dsk2.dsk`) : documents/pascal.md.
+
 ## The command line (PC)
 
 ```
@@ -63,6 +67,7 @@ build/ti99_8 [options]
 | --- | --- |
 | `-storage <dir>` | the directory used as the storage (the board's SD card) |
 | `-cart <file>` | put in a cartridge (.ti8) |
+| `-boot <letter>` | get past the title screen and choose from the menu : `a` Extended BASIC II, `b` the p-System, `c` set speed, `d` on a cartridge's programs. `-type`'s text is typed after it |
 | `-cartdir <dir>` | where the loader (F7) looks : `ti99_8` on the storage if it is there, else the top |
 | `-speed <percent>` | run at that speed, 10-1000 (100 is the TI-99/8's) |
 | `-mute` | start with the sound off |
@@ -83,7 +88,7 @@ build/ti99_8 [options]
 For example, Extended BASIC II running a line typed in :
 
 ```
-build/ti99_8 -storage ~/ti -type ' \p\pa\p\p\pPRINT "HELLO"\n'
+build/ti99_8 -storage ~/ti -boot a -type 'PRINT "HELLO"\n'
 ```
 
 The board has no command line : it uses the defaults, the SD card as the storage.

@@ -15,6 +15,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
+#include <ctype.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -122,6 +123,39 @@ static void TypeNext(void) {
     stage = 2;typeTimer = 6;
 }
 
+//
+//      -boot <letter> : past the title screen, then the menu's [A]-[D] (or a cartridge's) chosen,
+//      each when the screen shows it ; -type's text waits until then.
+//
+static char bootChoice = 0;                                                         // The letter, 0 if none.
+static int bootStage = 0,bootWait = 0;                                              // 1 title, 2 menu, 3 the wait, 4 done.
+static const char *bootTyping = NULL;                                               // -type's text, held back.
+
+static bool ScreenShows(const char *find) {
+    char text[80];
+    for (int i = 0;i < 24;i++) {
+        VIDScreenText(i,text);
+        if (strstr(text,find) != NULL) return true;
+    }
+    return false;
+}
+
+static void BootNext(void) {
+    if (bootStage == 0 || bootStage == 4 || MACHIsTyping()) return;
+    if (bootWait > 0) { bootWait--;return; }
+    char line[8];
+    snprintf(line,sizeof(line),"[%c] FOR",bootChoice);
+    if (bootStage == 1 && ScreenShows("PRESS ANY KEY")) {                          // The title : a key.
+        MACHType(" ");bootStage = 2;
+    } else if (bootStage == 2 && ScreenShows(line)) {                               // The menu is up : a second, as
+        bootStage = 3;bootWait = 60;                                                // it takes keys a little after.
+    } else if (bootStage == 3) {                                                    // The choice, then -type's text.
+        snprintf(typeBuffer,sizeof(typeBuffer),"%c\\p\\p%s",tolower((unsigned char)bootChoice),
+                 bootTyping != NULL ? bootTyping : "");
+        typing = typeBuffer;typeTimer = 1;bootStage = 4;
+    }
+}
+
 static int speed = 100;                                                             // Percent of the real speed.
 
 /**
@@ -171,7 +205,12 @@ int MAINPROGRAM(int argc,char *argv[]) {
         if (strcmp(argv[i],"-state") == 0 && i+1 < argc) stateFile = argv[i+1];      // -state <file> : at the end
         if (strcmp(argv[i],"-50hz") == 0) fiftyHz = true;                            // -50hz : the TMS9129
         if (strcmp(argv[i],"-type") == 0 && i+1 < argc) typing = argv[i+1];          // -type <text> : keys to press
+        if (strcmp(argv[i],"-boot") == 0 && i+1 < argc) {                           // -boot <letter> : the menu's choice
+            bootChoice = (char)toupper((unsigned char)argv[i+1][0]);
+            if (bootChoice < 'A' || bootChoice > 'Z') bootChoice = 0; else bootStage = 1;
+        }
     }
+    if (bootStage != 0) { bootTyping = typing;typing = NULL; }                      // -type after -boot's choice.
     VIDInitialise(fiftyHz);                                                         // The picture and the sound.
     SNDInitialise();                                                                // The sound output
     KBDInitialise();                                                                // The keyboard
@@ -232,6 +271,7 @@ int MAINPROGRAM(int argc,char *argv[]) {
                 line = 0;
                 tms9995.frameCycles = tms9995.totalCycles;                          // (The debugger's CY.)
                 T9901ScanKeyboard();
+                BootNext();
                 if (typing != NULL && --typeTimer <= 0) TypeNext();
             }
         }

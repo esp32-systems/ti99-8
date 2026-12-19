@@ -31,8 +31,12 @@
 //      $0C Verify      data : a record to compare with the next
 //      $0E Catalog     (OPEN "HEXBUS.CA.10n",INPUT,DISPLAY,FIXED 80 : the DSR opens it
 //                      itself) : record n is a line of text about the drive's file n
-//      $13 Sector      a disk image (dskN.dsk) : the record number is the sector ; with
-//                      256 bytes of data it is written, else read
+//      $12 Read        a disk image's sectors (dskN.dsk), as the p-System reads them : data,
+//                      the first sector and the count (two bytes each, low first) ; reply,
+//                      the sectors (256 bytes each)
+//      $13 Write       the same, data : the first sector, the count, then the sectors. (Not
+//                      yet seen used : the form is guessed from $12's. With just 256 bytes of
+//                      data, the record number is the sector.)
 //      $19 Load        data : the file name ; reply : the program (no more than the buffer)
 //      $1A Save        data : the file name, a zero, the program
 //      $1B Save?       does the device save : yes
@@ -558,21 +562,29 @@ static int _Catalog(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *lengt
 }
 
 //
-//      A sector of the drive's disk image (ti99_8/dskN.dsk) : read, or written with data.
+//      Sectors of the drive's disk image (ti99_8/dskN.dsk) : $12 reads, $13 writes.
 //
-static int _Sector(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *length) {
+static int _Sectors(const HEXMESSAGE *m,int drive,bool write,uint8_t *reply,uint16_t *length) {
     char path[32];
     snprintf(path,sizeof(path),"ti99_8/dsk%d.dsk",drive);
+    uint32_t sector = m->record,count = 1;
+    const uint8_t *data = m->data;
+    if (m->dataLength >= 4 && !(write && m->dataLength == SECTOR)) {               // The sector and count given.
+        sector = m->data[0] | (m->data[1] << 8);count = m->data[2] | (m->data[3] << 8);
+        data += 4;
+    }
+    if (count == 0) return OK;
+    if (write && (uint32_t)(m->data + m->dataLength - data) < count * SECTOR) return E_BUFFER;
+    if (!write && m->bufferLength < count * SECTOR) return E_BUFFER;
     int32_t h = FSOpen(path);
     if (h < 0) return E_NOTFOUND;
     int result = OK;
-    if (FSSeek(h,(uint32_t)m->record * SECTOR) < 0) result = E_DEVICE;
-    else if (m->dataLength == SECTOR) {
-        if (FSWrite(h,(void *)m->data,SECTOR) != SECTOR) result = E_DEVICE;
+    if (FSSeek(h,sector * SECTOR) < 0) result = E_DEVICE;
+    else if (write) {
+        if (FSWrite(h,(void *)data,count * SECTOR) != (int32_t)(count * SECTOR)) result = E_DEVICE;
     } else {
-        if (m->bufferLength < SECTOR) result = E_BUFFER;
-        else if (FSRead(h,reply,SECTOR) != SECTOR) result = E_DEVICE;
-        else *length = SECTOR;
+        if (FSRead(h,reply,count * SECTOR) != (int32_t)(count * SECTOR)) result = E_DEVICE;
+        else *length = (uint16_t)(count * SECTOR);
     }
     FSClose(h);
     return result;
@@ -601,7 +613,8 @@ int DRVMessage(const HEXMESSAGE *m,uint8_t *reply,uint16_t *length) {
         case 0x06: return _Delete(m,drive);
         case 0x0C: return _Verify(m);
         case 0x0E: return _Catalog(m,drive,reply,length);
-        case 0x13: return _Sector(m,drive,reply,length);
+        case 0x12: return _Sectors(m,drive,false,reply,length);
+        case 0x13: return _Sectors(m,drive,true,reply,length);
         case 0x19: return _Load(m,drive,reply,length);
         case 0x1A: return _Save(m,drive,false);
         case 0x1B: return OK;

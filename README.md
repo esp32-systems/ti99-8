@@ -14,8 +14,9 @@ An emulator of the TI-99/8, the TMS9995 home computer TI designed in 1983 as the
 - 4A cartridges : 268 converted to the emulator's `.ti8` files, chosen with a loader (F7), bank switched ROMs, Mini Memory's RAM.
 - A menu (F10) : cartridges, reset, sound, speed (10% - 1000%), and a CPU debugger.
 - A control link (`build/control`) over the board's USB-C port, or TCP on the PC : files to and from the SD card, keys, typing, the screen, cartridges.
+- The UCSD p-System IV.12, built in, with the 4A's p-System disks : its Filer, Editor and Pascal compiler.
 
-Not yet : the p-System (Pascal, stage 16 of the plan), the cassette, the PEB and its cards.
+Not yet : the cassette, the PEB and its cards.
 
 ## Documents
 
@@ -29,7 +30,9 @@ Not yet : the p-System (Pascal, stage 16 of the plan), the cassette, the PEB and
 | documents/memory.md | The memory : the mapper, the decoders, the maps |
 | documents/tms9995.md | The CPU emulation |
 | documents/enhancements.md | Where the emulator differs from, or goes beyond, a real TI-99/8 |
-| documents/plan.md, aistatus.md | The stages of the work, and where it is |
+| documents/pascal.md | The p-System (UCSD Pascal) : starting it, its disks, compiling and running a program |
+| documents/pascal/ | TI's p-System manuals, typeset |
+| documents/develop/ | The work : plan.md (the stages), aistatus.md (where it is), ucsd.md (the p-System's plan), bugs.md, notes.md (the brief) |
 
 ## Building
 

@@ -1,0 +1,77 @@
+# Stage 16 : the UCSD p-System
+
+The plan for stage 16 (documents/develop/plan.md). The TI-99/8 has a UCSD p-System, version IV.12, built in : the menu's "[B] FOR P-SYSTEM". The aim is to run it as far as the ROMs allow, with its disks on the SD card, and to have TI's GROM code for it as source.
+
+## What it is made of
+
+| Part | Where | |
+| --- | --- | --- |
+| The Pascal ROM | physical $F00000-$F03FFF | pascal.u25a, 16K |
+| p-code GROM library 0 | $F840 | g0-g7_f840.bin, 8 GROMs. g0 starts with the boot block the menu reads |
+| p-code GROM library 1 | $F850 | g0-g7_f850.bin, 8 GROMs |
+| p-code GROM library 2 | $F860 | g0-g2_f860.bin, 3 GROMs |
+| PTGEN* | 9901 P5 (CRU bit 21) | 0 turns the three libraries on ; reset turns them off |
+| The secondary boot | rom-source/other/sboot.asm | "Disk Based Version, Temporary Version, March 8, 1983". Loaded into the SRAM by the primary boot in the console ROM, runs in 4A mode, reads sectors through a disk DSR (>34A-354 : sector, drive, read / write, VDP buffer), and sets the mapper files and the Pascal memory fence (>41C, >420) |
+| The menu's side | rom-source/grom0/monitor.gpl | Bootbl (>1B0) : 768 bytes read for the p-System boot. Tag >AAAA is the p-System itself, >FFFF p-System applications ; bytes 8-9 the entry point, 10 the name's length, 11 on the name ("P-SYSTEM") |
+
+TI's equate99.asm puts the libraries' data ports at >F840, >F880 and >F8C0 (address ports +2). The emulator follows MAME, $F840 / $F850 / $F860. Which is right for these ROMs is to be settled.
+
+## Where it is now (2026-12-19)
+
+Before any work on this stage, the built in p-System already starts on the emulator. "[B] FOR P-SYSTEM" gives :
+
+```
+Command: E(dit, R(un, F(ile,? [IV.12 B]
+Command: G(o, S(et date,? [IV.12 B]          (after ?)
+```
+
+- **S(et date :** works : "Today is September 13, 1983", and asks for the correct date.
+- **G(o :** TI's "SPECIAL p-SYSTEM COMMANDS" menu : A. Run a program, B. Copy a disk, C. Copy a file, D. Delete a file, E. List the files on a disk, F. Format a new disk, G. Clear a disk directory ...
+- **E. List the files on a disk :** asks "Which volume?", offering what looks like RAMDISK. With COMPILER.DSK as ti99_8/dsk1.dsk, both 4 and #4 give "Volume not found. Please Reenter." So it doesn't reach the disks yet.
+- **E(dit, R(un, F(ile :** not tried yet. They need SYSTEM.EDITOR, SYSTEM.FILER and so on from a disk.
+
+So the p-machine, the ROM and the GROMs work. The missing part is the disks.
+
+## Progress (2026-12-19, later)
+
+- **Step 1 (documents) : started.** The P-Code Card manual is typeset (documents/pascal/P-Code Card.pdf, its source in /aux/claude/ti99-8-text/pascal). The Editor, Filer and Utilities manuals are made into pages and OCR'd, ready to proofread. The typesetter's fonts moved in the reinstall : a copy with the Arch paths (/usr/share/fonts/liberation, TTF/DejaVuSans.ttf) is used from the scratchpad ; eloise's own was not changed.
+- **Steps 2-4 : done for the main case.** The p-System reads the disks through the Hexbus. Hexbus command $12 reads sectors (data : the first sector, the count, two bytes each, low first) and $13 writes them (the same, then the sectors). drive.c answers both on ti99_8/dskN.dsk images. It asks only for drives 101 and 102 : DSK1 is #4, DSK2 is #5. With the 4A's disks, IV.12 lists the volumes and runs the IV.0 Filer and Editor. The IV.0 compiler compiles a program to #4, and X(ecute runs it.
+- **Step 5 (the p-code card) :** not needed.
+- **Step 7 :** make test has 6 p-System checks : the command line, #5 listed, the Filer, HELLO compiled, HELLO.CODE written, HELLO run. scripts/ucsddisk.py puts HELLO.TEXT on the image first.
+- **Step 8 :** documents/pascal.md, the p-System's own guide (the user, 2026-12-19).
+- **Still to do :** the rest of step 1 ; step 6 (the GROMs as source) ; the Assembler and Linker ; the Editor driven by keys (the ETX key on the 99/8) ; the open questions below.
+
+## The material
+
+- **Disks (in documents/ucsd pascal) :** COMPILER.DSK, ASM-LNK.DSK and EDT-FIL.DSK, from TI's p-System for the 4A (IV.0, on the p-code card).
+- **Manuals :** pascal.hansotten.com/ucsd-p-system/texas-instruments-and-ucsd/ (plain http ; its https fails). It has TI's Compiler, Assembler / Linker, Editor / Filer / Utilities, Turtlegraphics and p-code card manuals, the user guide, SYSMAP.TXT and Multisupport.txt. It also has the April 1983 UCSD p-System IV reference set (Operating System Reference, Internal Architecture, Configuration), more disks (UCSD-UTI, turtle, two 5.25" sets) and the p-code card's ROMs (TI99pcoderoms.zip).
+- **Videos :** "MESS-QMC2 - TI-99/8 P-code card built-in OS (V3.0) and Pascal 4.12" (youtube.com/watch?v=buTeBJYxYu0) shows the built in IV.12 working in MESS. "SDD 99 Prototype running the UCSD P-System" (youtube.com/watch?v=vBTiK_QwCQo) shows a prototype running it.
+
+## The steps
+
+1. **Documents : the Lynx conversion** (the user, 2026-12-19). TI's p-System manuals typeset into documents/pascal, the way the Camputers Lynx and Action! manuals were done (/aux/claude/old/manuals/action/progress.md) :
+   - the scans as pages, 150dpi to read and 300dpi to check (pages/, hi/) ; tesseract's OCR (ocr/) as the start ;
+   - the text marked up in the typesetter's conventions (# chapters, ## sections, ``` listings, | tables, > keys and messages), proofread page by page against the 300dpi images. Check every number : the slashed zero OCRs as 8, 6, 9 or @ ;
+   - screen drawings and diagrams cropped from the 300dpi pages as images (crop.py, blocks.py, half.py in /aux/claude/old/manuals) ;
+   - typeset with /aux/claude/eloise/machine/scripts/typeset.py into documents/pascal/NAME.pdf ; the marked up sources kept with the other manuals' in /aux/claude/ti99-8-text (pascal/), the scans not committed.
+
+   In order of use here : TI's user guide (and SYSMAP.TXT, Multisupport.txt, which are text already), the Editor / Filer / Utilities, the Compiler, the Assembler / Linker, the p-code card, Turtlegraphics. The UCSD reference set (Operating System Reference, Internal Architecture, Configuration) is long : read it as it is for the p-machine, its memory use and the BIOS / disk units ; typeset it only if the user asks.
+2. **How it reaches a disk.** Trace a volume search ("E. List the files on a disk") :
+   - What does it call : the Hexbus DSR (stage 12's drive.c already takes a sector command, $13, on a dskN.dsk image), a PEB disk DSR at $FF4000 (sboot's sector read convention, the 4A's subprogram >10), or its own BIOS code in the Pascal ROM ?
+   - Which unit numbers (#4, #5, #9 ...) go to which device, and what is the "RAMDISK" it offers ?
+   - The secondary boot : is it on a boot disk (sector 0, or a file), and what does "G(o" boot ?
+3. **Its disks.** The 4A disk images (90K, SSSD) as p-System volumes on the SD card, by sector. Mount them as the 99/8's p-System expects (a Hexbus drive, or the DSR it calls), so that #4 lists COMPILER: and so on.
+4. **Its programs.** Check whether IV.12 runs the 4A's IV.0 SYSTEM.EDITOR, SYSTEM.FILER and SYSTEM.COMPILER (E(dit, F(ile, R(un), or which parts of them it needs. Run them from EDT-FIL and COMPILER.
+5. **The fallback.** Only if the built in one can't be made to work : the 4A's p-code card as a PEB card (CRU $1F00 : its DSR ROMs at $FF4000, banked, and its own GROMs), from TI99pcoderoms.zip, in 4A mode.
+6. **The GROMs as source** (the user, 2026-12-19). Disassemble and comment the $F840, $F850 and $F860 libraries (the boot block, TMS9995 code, p-code and data) into rom-source, built with as9995 and compared byte for byte in its make, as ROM0, ROM1 and the system GROMs are. The Pascal ROM too, if time allows.
+7. **Checks** in make test, headless :
+   - the p-System's command line and its date ;
+   - a volume listed ;
+   - a small program edited, compiled and run from a disk image (screenshot and -state).
+8. **Documents.** documents/use.md gets a p-System section : the disks, the volumes, an example session. hardware.md and enhancements.md get what was learnt.
+
+## Open questions
+
+- $F850 / $F860, or $F880 / $F8C0 (equate99.asm), for libraries 1 and 2 ? (It all works with $F850 / $F860 ; whether libraries 1 and 2 are read at all is not checked.)
+- Is the "Temporary, disk based" secondary boot what these ROMs use, or did it move into the GROMs ?
+- How much of the 4A's IV.0 software IV.12 can run.

@@ -16,6 +16,7 @@ The board : a cartridge copied onto its SD card, put in and started, with nothin
 ```
 build/control put "build/cartridges/Defender (1983)(Atari).ti8" ti99_8/defender.ti8
 build/control cart -f ti99_8/defender.ti8
+build/control boot b                                  (the p-System, without a cartridge change)
 Defender
 Started : DEFENDER
 build/control screen                                  (the game's own screen)
@@ -38,7 +39,7 @@ build/control screen                                  (the game's own screen)
 
 | The TI-99/8 | |
 | --- | --- |
-| `cart [-f] [file]` | The cartridge in ; with a `.ti8` on the storage, put it in and reset. `-f` (`--fastboot`) : then start it, past the title screen and its first program chosen from the menu |
+| `cart [-f] [-b <letter>] [file]` | The cartridge in ; with a `.ti8` on the storage, put it in and reset. `-f` (`--fastboot`) : then start it, past the title screen and its first program chosen from the menu. `-b` (`--boot`) `<letter>` : the same (it implies `-f`), choosing that letter from the menu |
 | `eject` | Take the cartridge out and reset |
 | `type <text>` | Type, as `-type` : `\n` is ENTER, `\p` a second's pause |
 | `key <key> ...` | Press keys of the PC's keyboard for 60ms, the emulator's own too : `key f10 down enter`. f1-f12, up down left right pageup pagedown enter esc tab space delete backspace minus equals lbracket rbracket semicolon quote comma period slash a-z 0-9 |
@@ -46,6 +47,7 @@ build/control screen                                  (the game's own screen)
 | `screen` | The screen's text, 24 lines |
 | `shot [file]` | The picture (without the menu), as a PPM file (640 x 480) |
 | `sound` | The SN76496 : each tone's frequency and attenuation |
+| `boot <letter>` | Reset, get past the title screen, and choose from the menu : `a` Extended BASIC II, `b` the p-System, `c` set speed, `d` on the cartridge's programs |
 | `reset`, `pause`, `resume` | |
 
 | The TMS9995 and memory (numbers in hex : `$`, `>` or `0x` may go before them, `#` for decimal) | |

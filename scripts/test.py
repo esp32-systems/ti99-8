@@ -247,6 +247,43 @@ with tempfile.TemporaryDirectory() as tmp:
         check("speech : -wav made", False)
 
 #
+#       The p-System (stage 16) : the built in IV.12 from the menu ([B]), with the 4A's IV.0
+#       disks (documents/ucsd pascal) as DSK1 (#4, EDT-FIL with HELLO.TEXT put on it by
+#       scripts/ucsddisk.py) and DSK2 (#5, COMPILER), read and written by sector (drive.c $12
+#       and $13). The compiler compiles HELLO to #4:HELLO.CODE, and X(ecute runs it.
+#
+PASCAL = os.path.join(ROOT, "documents", "ucsd pascal")
+UCSDDISK = os.path.join(ROOT, "scripts", "ucsddisk.py")
+def psystem(storage, typed, ms):
+    """The p-System booted (-boot b), with typed typed in : the screen."""
+    return screen(state(["-storage", storage, "-speed", "1000", "-boot", "b", "-type", "\\p" * 9 + typed], ms))
+
+with tempfile.TemporaryDirectory() as tmp:
+    os.makedirs(os.path.join(tmp, "ti99_8"))
+    dsk1, dsk2 = os.path.join(tmp, "ti99_8", "dsk1.dsk"), os.path.join(tmp, "ti99_8", "dsk2.dsk")
+    open(dsk1, "wb").write(open(os.path.join(PASCAL, "EDT-FIL.DSK"), "rb").read())
+    open(dsk2, "wb").write(open(os.path.join(PASCAL, "COMPILER.DSK"), "rb").read())
+    source = os.path.join(tmp, "hello.txt")
+    open(source, "w").write("PROGRAM HELLO;\nVAR I : INTEGER;\nBEGIN\n  FOR I := 1 TO 3 DO\n"
+                            "    WRITELN('PASCAL ON THE 99/8 ', I)\nEND.\n")
+    subprocess.run([sys.executable, UCSDDISK, dsk1, "put", source, "HELLO.TEXT"], check=True)
+    text = psystem(tmp, "", 12000)
+    check("p-System : IV.12's command line", "Command: E(dit, R(un, F(ile,? [IV.12 B]" in text or
+          "Command: G(o, S(et date,? [IV.12 B]" in text, text)
+    text = psystem(tmp, "G\\p\\pE\\p\\p\\p\\p#5\\n\\p\\p\\p", 20000)
+    check("p-System : #5 (DSK2) listed", "LIST OF FILES ON VOLUME COMPILR:" in text and
+          "SYSTEM.COMPILER  99" in text, text)
+    text = psystem(tmp, "F\\p\\p\\p\\p\\p\\p", 20000)
+    check("p-System : the 4A's Filer (#4:SYSTEM.FILER)", "Filer: G(et, S(ave, W(hat,?" in text, text)
+    text = psystem(tmp, "C\\p\\p\\p\\p\\p#4:HELLO\\n\\p\\p#4:HELLO\\n" + "\\p" * 20, 50000)
+    check("p-System : HELLO compiled by the 4A's compiler", "5      lines compiled" in text, text)
+    listing = subprocess.run([sys.executable, UCSDDISK, dsk1, "ls"], capture_output=True, text=True).stdout
+    check("p-System : HELLO.CODE written to #4 (DSK1)", "HELLO.CODE" in listing, listing)
+    text = psystem(tmp, "X\\p\\p#4:HELLO\\n" + "\\p" * 8, 35000)
+    lines = [line.strip() for line in text.split("\n")]
+    check("p-System : HELLO run", all("PASCAL ON THE 99/8 {0}".format(i) in lines for i in (1, 2, 3)), text)
+
+#
 #       control.py (stage 11) : the emulator on the PC with -control, driven as the board is.
 #       -load puts a file in physical RAM first.
 #
@@ -300,8 +337,12 @@ with tempfile.TemporaryDirectory() as tmp:
             check("control : cart -f (fastboot)", "Defender" in out and "Started : DEFENDER" in out, out)
             time.sleep(4)
             check("control : the cartridge started", "ONE PLAYER EASY" in control("screen"), control("screen"))
+            out = control("cart", "-b", "a", "defender.ti8")
+            check("control : cart -b a (Extended BASIC II)", "Started : TI EXTENDED BASIC II" in out, out)
             control("eject")
             check("control : eject", "(no cartridge)" in control("cart"))
+            out = control("boot", "b")
+            check("control : boot b (the p-System)", "Started : P-SYSTEM" in out, out)
     except subprocess.CalledProcessError as e:
         check("control : " + " ".join(e.cmd[3:]), False, e.stdout.decode())
     finally:

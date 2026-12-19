@@ -331,9 +331,11 @@ def Main():
   mv <old> <new>                rename a file
   mkdir <dir>                   make a directory
 
-  cart [-f] [file]              the cartridge in ; with a .ti8 on the storage, put it in and reset.
+  cart [-f] [-b <letter>] [file]
+                                the cartridge in ; with a .ti8 on the storage, put it in and reset.
                                 -f (--fastboot) : then start it : past the title screen, and its
-                                first program ([D]) chosen from the menu
+                                first program ([D]) chosen from the menu. -b (--boot) <letter> :
+                                the same (-f is implied), choosing that letter (e, f ... its others)
   eject                         take the cartridge out and reset
   key <key> ...                 press keys of the keyboard, the emulator's own too : f1-f12
                                 up down left right pageup pagedown enter esc tab space
@@ -351,6 +353,9 @@ def Main():
   ppoke <address> <byte> ...    change physical RAM
   sound                         the SN76496 : each tone's frequency and attenuation
   reset                         reset the machine (a cartridge stays in)
+  boot <letter>                 reset, past the title screen, and choose from the menu : a TI
+                                Extended BASIC II, b the p-System, c set speed, d (and on) the
+                                cartridge's programs
   pause / resume                stop and start the machine
 
 numbers are hex ($, > or 0x may go before them, # for decimal).
@@ -413,14 +418,15 @@ def WaitForScreen(c,text,timeout):
         time.sleep(0.25)
     raise ControlError("The screen never showed " + text)
 
-def FastBoot(c,timeout):
-    """After a reset : past the title screen, and the cartridge's first program from the menu."""
+def FastBoot(c,timeout,letter = "d"):
+    """After a reset : past the title screen, and the menu's choice letter ([D] : a cartridge's first)."""
     WaitForScreen(c,"PRESS ANY KEY",timeout)
     c.Press(["space"])
-    lines = WaitForScreen(c,"[D] FOR",timeout)
+    find = "[{0}] FOR".format(letter.upper())
+    lines = WaitForScreen(c,find,timeout)
     time.sleep(1)                                                               # (The menu takes keys a little after.)
-    c.Press(["d"])
-    print("Started :",[line for line in lines if "[D] FOR" in line][0].strip()[8:])
+    c.Press([letter.lower()])
+    print("Started :",[line for line in lines if find in line][0].strip()[8:])
 
 def Need(words,low,high,usage):
     if not low <= len(words) <= high:
@@ -467,12 +473,20 @@ def Run(c,words,args):
     elif command == "cart":
         fast = any(w in ("-f","--fastboot") for w in words)
         words = [w for w in words if w not in ("-f","--fastboot")]
-        Need(words,0,1,"cart [-f] [file]")
+        letter = "d"
+        for flag in ("-b","--boot"):                                            # -b <letter> : -f, choosing that.
+            if flag in words:
+                i = words.index(flag)
+                if i + 1 >= len(words) or len(words[i+1]) != 1 or not words[i+1].isalpha():
+                    raise ControlError("cart -b : a letter from the menu")
+                letter,fast = words[i+1],True
+                del words[i:i+2]
+        Need(words,0,1,"cart [-f] [-b <letter>] [file]")
         reply = c.link.Command("CART",Name(words[0])) if words else c.link.Command("CART")
         title = bytes.fromhex(reply.strip()).decode("latin-1") if reply.strip() else ""
         print(title if title else "(no cartridge)")
         if fast and title:
-            FastBoot(c,args.timeout)
+            FastBoot(c,args.timeout,letter)
     elif command == "eject":
         Need(words,0,0,"eject")
         c.link.Command("EJECT")
@@ -539,6 +553,12 @@ def Run(c,words,args):
     elif command == "reset":
         Need(words,0,0,"reset")
         c.link.Command("RESET")
+    elif command == "boot":
+        Need(words,1,1,"boot <letter>")
+        if len(words[0]) != 1 or not words[0].isalpha():
+            raise ControlError("boot : a letter from the menu, A-D ...")
+        c.link.Command("RESET")
+        FastBoot(c,args.timeout,words[0])
     elif command == "pause":
         c.link.Command("PAUSE")
     elif command == "resume":

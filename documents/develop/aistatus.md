@@ -4,8 +4,8 @@ Notes for picking the work up later.
 
 ## Where things are (2026-12-18)
 
-- plan.md : 16 stages ; stages 1-9 done (2026-12-18). The repository is on Codeberg (codeberg.org/paulscottrobson/ti99-8, branch main). documents/old (the scans, the disk images) and documents/text (the proofread sources) were deleted (fc4794c) : they are in the git history ; the marked up sources of the typeset manuals are kept in /aux/claude/ti99-8-text. hardware.md : the hardware as learnt so far.
-- documents/notes.md : the user's brief. documents/roms : the ROMs (MAME's ti99_8 set unpacked, 27 files, listed in hardware.md).
+- plan.md : 17 stages (17 Windows, added 2026-12-19 ; 16's own plan is ucsd.md) ; stages 1-15 done (2026-12-19). The repository is on Codeberg (codeberg.org/paulscottrobson/ti99-8, branch main). documents/old (the scans, the disk images) and documents/text (the proofread sources) were deleted (fc4794c) : they are in the git history ; the marked up sources of the typeset manuals are kept in /aux/claude/ti99-8-text. hardware.md : the hardware as learnt so far.
+- documents/develop/notes.md : the user's brief. documents/roms : the ROMs (MAME's ti99_8 set unpacked, 27 files, listed in hardware.md).
 - Sources read : MAME master, src/mame/ti/ti99_8.cpp and src/devices/bus/ti99/internal/998board.cpp / .h (read in full) ; Ninerpedia's TI-99/8 page (an overview : no maps or ports). The WHTech 99/8 documents (converted in documents/, the original scans and disk images in documents/old) and the 99/8 source disks (rom-source).
 - Seen in the ROMs : rom0.u4's reset vector is WP $83E0, PC $0D2A (4A mode, the scratchpad workspace) ; rom1.u25 has the keyboard tables and the 4A's equate names (VSBW, KSCAN, DSRLNK...).
 
