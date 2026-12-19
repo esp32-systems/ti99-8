@@ -338,7 +338,7 @@ void CPUReset(void) {
     tms9995.midFlag = false;
     tms9995.idle = false;
     tms9995.breakHit = false;
-    tms9995.totalCycles = 0;
+    tms9995.totalCycles = 0;tms9995.frameCycles = 0;
     tms9995.accesses = 0;
     CPU_ACKNOWLEDGE(INT_RESET);
 }

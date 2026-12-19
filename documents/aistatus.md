@@ -28,7 +28,7 @@ Notes for picking the work up later.
 ## Stages 5-9 (done 2026-12-18 : the 9901, keyboard, VDP, GROMs, sound, start up)
 
 - machine/apps/ti99_8 : tms9901.c (the 9901 : interrupts, timer, ports ; the keyboard matrix from the PC's keys by position, the arrows / backspace / escape / delete / insert as FCTN keys, CAPS LOCK as ALPHA LOCK ; gamepads as joysticks), grom.c (the four libraries ; VAQUERRO's dead times, GROM 15 and VDP 22 cycles), video.c (the VDP ports, the picture doubled to 640 x 480, the TMS9918 colours, the SN76496 as the sound source, the frame : 262 lines, 313 with -50hz), hexbus.c (OSO with nothing on the bus : a write is taken at once, nothing answers ; without it the ROM waits for HSKWT for ever). main.c runs a line (171 cycles) at a time.
-- Library parts : vdp (old/eloise6309's V9958, VRAM in PSRAM on the board when internal RAM has no 128K left : it has not), sn76496 (new).
+- Library parts : vdp (old/eloise6309's V9958 reduced to a V9938 (2026-12-19), VRAM in PSRAM on the board when internal RAM has no 128K left : it has not), sn76496 (new).
 - -type <text> (\\n ENTER, \\p a second) presses keys by position ; -state adds the VDP registers, the screen as text (ROWnn), the GROM addresses, the sound registers, the last 64 PCs (TRACE).
 - make test : title, menu, Extended BASIC II (193529 bytes free with the expansion RAM) running a typed program, CALL SOUND at 440Hz : all pass. The TMS9995 checks are assembled with as9995 (no asl needed, 2026-12-18).
 - On the board : full speed, 40% busy, could reach 6.5 MHz. The user saw it boot and beep normally on HDMI (2026-12-18).
@@ -75,7 +75,7 @@ Notes for picking the work up later.
 ## Decisions made
 
 - Twin design as studio4 : one source for the Olimex ESP32-P4-PC board and the PC (SDL3). (notes.md)
-- The VDP is old/eloise6309's V9958, kept to the full MSX2 standard even though the machine only uses the MSX1 (TMS9918) modes. (notes.md)
+- The VDP is old/eloise6309's V9958, kept to the full MSX2 standard even though the machine only uses the MSX1 (TMS9918) modes. (notes.md) Reduced to a V9938 (user, 2026-12-19) : no horizontal scroll (R#25-R#27), no YJK modes, ID 0 in S#1, commands only in G4-G7.
 - MAME, Ninerpedia and the TI documents are references only : no code copied. (notes.md)
 - 128K expansion RAM in the design (user, 2026-12-18) : physical $010000-$02FFFF, contiguous with the 64K DRAM as the OS expects (I/O Port Specifications 3.2). Fitted by default.
 - 60Hz (ti99_8, TMS9118) is the default ; 50Hz an option. (user, 2026-12-18)

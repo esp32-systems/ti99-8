@@ -162,6 +162,19 @@ int VIDScreenText(int row,char *text);                                          
 void HEXInitialise(void);
 void HEXReset(void);
 
+typedef struct _HexMessage {                                                        // A Hexbus message.
+    uint8_t device,command,lun;
+    uint16_t record,bufferLength,dataLength;
+    const uint8_t *data;
+} HEXMESSAGE;
+
+//
+//      drive.c : the disk drives on the Hexbus (devices 100-104).
+//
+void DRVInitialise(void);
+void DRVReset(void);
+int DRVMessage(const HEXMESSAGE *m,uint8_t *reply,uint16_t *length);                // The status byte, -1 : not a drive.
+
 //
 //      cartridge.c : .ti8 cartridges (documents/cartridge.md).
 //

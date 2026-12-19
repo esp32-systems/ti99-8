@@ -20,6 +20,7 @@
 // *******************************************************************************************
 
 #include <string.h>
+#include <ctype.h>
 #include <strings.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -66,7 +67,8 @@ static int speedIndex = 1;
 static const int speeds[] = { 50,100,200,400 };
 static char message[COLS+1];                                                        // An error, shown in the box.
 
-typedef struct { char name[FS_MAXFILENAMESIZE+1];char title[33];bool good; } CARTFILE;
+typedef struct { char name[FS_MAXFILENAMESIZE+1];char title[33];bool good,folder; } CARTFILE;
+static char folder[FS_MAXFILENAMESIZE+1];                                           // The loader's folder (in cartDirectory).
 static CARTFILE files[MAX_FILES];
 static int fileCount = 0,fileSelect = 0,fileTop = 0;
 
@@ -190,22 +192,32 @@ static void DrawMain(void) {
  */
 static void ReadDirectory(void) {
     fileCount = 0;fileSelect = 0;fileTop = 0;
-    char dir[FS_MAXFILENAMESIZE+1];
-    strncpy(dir,cartDirectory,sizeof(dir)-1);dir[sizeof(dir)-1] = '\0';
-    int32_t handle = FSOpenDirectory(dir);
-    if (handle < 0) return;
+    int32_t handle = FSOpenDirectory(folder[0] != '\0' ? folder : "/");
+    if (handle < 0) {                                                               // (Gone : back to the top.)
+        folder[0] = '\0';
+        handle = FSOpenDirectory("/");
+        if (handle < 0) return;
+    }
+    if (folder[0] != '\0') {                                                        // [..] : up a folder.
+        CARTFILE *f = &files[fileCount++];
+        strcpy(f->name,"..");strcpy(f->title,"[..]");
+        f->good = f->folder = true;
+    }
     static FSOBJECTINFO info;
     while (fileCount < MAX_FILES && FSReadDirectory(handle,&info) == 0) {
         size_t n = strlen(info.name);
-        if (info.isDirectory || n < 4 || strcasecmp(info.name + n - 4,".ti8") != 0) continue;
+        bool isFolder = info.isDirectory && info.name[0] != '.' &&                 // (Not the drives' folders.)
+                !(strncasecmp(info.name,"dsk",3) == 0 && isdigit((unsigned char)info.name[3]) && info.name[4] == '\0');
+        if (!isFolder && (info.isDirectory || n < 4 || strcasecmp(info.name + n - 4,".ti8") != 0)) continue;
         CARTFILE *f = &files[fileCount];
-        if (strlen(dir) + n + 2 > sizeof(f->name)) continue;                        // Too long a name.
-        strcpy(f->name,dir);
-        if (dir[0] != '\0') strcat(f->name,"/");
+        if (strlen(folder) + n + 2 > sizeof(f->name)) continue;                     // Too long a name.
+        strcpy(f->name,folder);
+        if (folder[0] != '\0') strcat(f->name,"/");
         strcat(f->name,info.name);
         fileCount++;
-        f->good = false;
-        snprintf(f->title,sizeof(f->title),"%.32s",info.name);
+        f->good = isFolder;f->folder = isFolder;
+        snprintf(f->title,sizeof(f->title),isFolder ? "[%.30s]" : "%.32s",info.name);
+        if (isFolder) continue;
         int32_t h = FSOpen(f->name);                                                // Its title, if it is good.
         static uint8_t header[256];
         if (h >= 0) {
@@ -218,26 +230,38 @@ static void ReadDirectory(void) {
         }
     }
     FSCloseDirectory(handle);
-    for (int i = 1;i < fileCount;i++) {                                             // Name order (insertion sort).
-        for (int j = i;j > 0 && strcasecmp(files[j-1].name,files[j].name) > 0;j--) {
-            CARTFILE t = files[j];files[j] = files[j-1];files[j-1] = t;
+    for (int i = (folder[0] != '\0') ? 2 : 1;i < fileCount;i++) {                   // [..], folders, then by title.
+        for (int j = i;j > 0;j--) {
+            CARTFILE *a = &files[j-1],*b = &files[j];
+            if (a->folder != b->folder ? b->folder : strcasecmp(a->title,b->title) > 0) {
+                CARTFILE t = *b;*b = *a;*a = t;
+            } else break;
         }
     }
+}
+
+//
+//      Up a folder (from the top of the storage, nowhere).
+//
+static void FolderUp(void) {
+    char *slash = strrchr(folder,'/');
+    if (slash != NULL) *slash = '\0'; else folder[0] = '\0';
+    ReadDirectory();
 }
 
 static void DrawLoader(void) {
     memset(build,0,sizeof(SCREEN));build->cursor = -1;
     Line(C_TITLE," Load a cartridge");
-    Line(C_TEXT," From : %.27s",cartDirectory[0] != '\0' ? cartDirectory : "/");
+    Line(C_TEXT," From : %.27s",folder[0] != '\0' ? folder : "/");
     Line(C_TEXT,"%s","");
-    if (fileCount == 0) Line(C_ERROR,"  No .ti8 files there.");
+    if (fileCount == 0) Line(C_ERROR,"  No .ti8 files or folders there.");
     for (int i = fileTop;i < fileCount && i < fileTop + LIST_ROWS;i++) {
         if (i == fileSelect) build->cursor = build->rows;
         Line(files[i].good ? C_TEXT : C_ERROR,"  %.32s",files[i].title);
     }
     Line(C_TEXT,"%s","");
     if (message[0] != '\0') Line(C_ERROR," %s",message);
-    Line(C_HELP," Up, Down, Enter : load it.");
+    Line(C_HELP," Enter : load it, or open it. Backspace : up.");
     Line(C_HELP," Esc : back. (%d of %d)",fileCount == 0 ? 0 : fileSelect + 1,fileCount);
 }
 
@@ -247,7 +271,7 @@ static void DrawLoader(void) {
 //
 // *******************************************************************************************
 
-static const uint8_t watched[] = { KEY_F10,KEY_F7,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_ENTER,KEY_ESC,KEY_PAGEUP,KEY_PAGEDOWN };
+static const uint8_t watched[] = { KEY_F10,KEY_F7,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_ENTER,KEY_ESC,KEY_PAGEUP,KEY_PAGEDOWN,KEY_BACKSPACE };
 static bool wasDown[sizeof(watched)];
 static uint8_t pressed[sizeof(watched)];
 
@@ -323,6 +347,12 @@ static void LoaderKeys(void) {
         if (fileSelect >= fileTop + LIST_ROWS) fileTop = fileSelect - LIST_ROWS + 1;
         message[0] = '\0';
     }
+    if (Pressed(KEY_BACKSPACE) && folder[0] != '\0') { FolderUp();return; }         // Backspace : up a folder.
+    if (Pressed(KEY_ENTER) && fileCount > 0 && files[fileSelect].folder) {          // A folder : into it ([..] up).
+        if (strcmp(files[fileSelect].name,"..") == 0) FolderUp();
+        else { strcpy(folder,files[fileSelect].name);ReadDirectory(); }
+        return;
+    }
     if (Pressed(KEY_ENTER) && fileCount > 0) {
         const char *error = CARTLoad(files[fileSelect].name);
         if (error == NULL) {
@@ -348,6 +378,7 @@ static void LoaderKeys(void) {
  */
 void MENUInitialise(const char *directory,bool mute) {
     cartDirectory = directory;
+    strncpy(folder,directory,sizeof(folder)-1);folder[sizeof(folder)-1] = '\0';      // The loader starts there.
     muted = mute;
     VIDSetMute(muted);
     ScanKeys();

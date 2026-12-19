@@ -43,7 +43,8 @@ char *FSGetCurrentDirectory(void) {
  * @return     Processed file name, NULL if the result is too long.
  */
 char *FSCDMapCurrentName(char *name) {
-    static char mapBuffer[MAXDIRSIZE+MAXFILESIZE+3];                                // Buffer for the final file name.
+    static char mapBuffer[MAXDIRSIZE+FS_MAXFILENAMESIZE+3];                         // Buffer for the final file name (a path
+                                                                                    // on the storage may be FS_MAXFILENAMESIZE).
     if (*name == '/') return name;                                                  // The name is already an absolute path as it starts with /
     int size = snprintf(mapBuffer,sizeof(mapBuffer),"%s/%s",current,name);          // Build the name from the CWD and the stub.
     if (size < 0 || size >= (int)sizeof(mapBuffer)) return NULL;                    // It's a retrocomputer, we aren't having massive file names.

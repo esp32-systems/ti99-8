@@ -226,6 +226,7 @@ int MAINPROGRAM(int argc,char *argv[]) {
             VIDEndLine(line);
             if (++line == lines) {                                                  // A frame : the keys.
                 line = 0;
+                tms9995.frameCycles = tms9995.totalCycles;                          // (The debugger's CY.)
                 T9901ScanKeyboard();
                 if (typing != NULL && --typeTimer <= 0) TypeNext();
             }

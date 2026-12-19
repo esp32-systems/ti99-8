@@ -154,13 +154,18 @@ class Storage:
         self.link = link
 
     def List(self,directory = "/"):
-        reply = self.link.Command("DIR",Name(directory) or "2F")
-        entries = []
-        for item in reply.split(",") if reply != "" else []:
-            kind,size,name = item.split(":",2)
-            name = bytes.fromhex(name).decode("latin-1")
-            if name not in (".",".."):
-                entries.append((name,kind == "D",int(size,16)))
+        entries,start = [],0
+        while True:                                                             # A page at a time.
+            reply = self.link.Command("DIR",Name(directory) or "2F","{0:X}".format(start))
+            items = reply.split(",") if reply != "" else []
+            for item in items:
+                kind,size,name = item.split(":",2)
+                name = bytes.fromhex(name).decode("latin-1")
+                if name not in (".",".."):
+                    entries.append((name,kind == "D",int(size,16)))
+            if not items:
+                break
+            start += len(items)
         return sorted(entries,key = lambda e: (not e[1],e[0].lower()))
 
     def Read(self,name,offset,count):
@@ -320,8 +325,8 @@ def Main():
   ls [dir]                      list the storage (SD card)
   get <file> [local]            copy a file from the storage
   put <local> [file]            copy a file to the storage
-  putall <local dir> [dir]      copy every file in a directory to one on the storage (made if
-                                need be), skipping those there already at the same size
+  putall <local dir> [dir]      copy a directory, and those in it, to the storage (made if need
+                                be), skipping files there already at the same size
   rm <file>                     delete a file, or an empty directory
   mv <old> <new>                rename a file
   mkdir <dir>                   make a directory
@@ -375,6 +380,27 @@ numbers are hex ($, > or 0x may go before them, # for decimal).
     finally:
         link.Close()
 
+def PutAll(storage,local,target):
+    """Copy a directory and the ones in it to the storage, skipping files there at the same size."""
+    if not storage.Exists(target):
+        storage.MakeDirectory(target)
+    there = { name:size for name,isDirectory,size in storage.List(target) if not isDirectory }
+    sent = skipped = 0
+    for leaf in sorted(os.listdir(local)):
+        path = os.path.join(local,leaf)
+        if os.path.isdir(path):
+            s,k = PutAll(storage,path,target + "/" + leaf)
+            sent,skipped = sent + s,skipped + k
+            continue
+        if there.get(leaf) == os.path.getsize(path):
+            skipped += 1
+            continue
+        data = open(path,"rb").read()
+        storage.WriteAll(target + "/" + leaf,data)
+        sent += 1
+        print("{0} : {1} bytes".format(target + "/" + leaf,len(data)))
+    return sent,skipped
+
 def Need(words,low,high,usage):
     if not low <= len(words) <= high:
         raise ControlError("usage : " + usage)
@@ -410,21 +436,7 @@ def Run(c,words,args):
     elif command == "putall":
         Need(words,1,2,"putall <local dir> [dir]")
         target = words[1].rstrip("/") if len(words) > 1 else os.path.basename(os.path.abspath(words[0]))
-        if not storage.Exists(target):
-            storage.MakeDirectory(target)
-        there = { name:size for name,isDirectory,size in storage.List(target) if not isDirectory }
-        sent = skipped = 0
-        for leaf in sorted(os.listdir(words[0])):
-            local = os.path.join(words[0],leaf)
-            if not os.path.isfile(local):
-                continue
-            if there.get(leaf) == os.path.getsize(local):
-                skipped += 1
-                continue
-            data = open(local,"rb").read()
-            storage.WriteAll(target + "/" + leaf,data)
-            sent += 1
-            print("{0} : {1} bytes".format(leaf,len(data)))
+        sent,skipped = PutAll(storage,words[0],target)
         print("{0} sent, {1} there already".format(sent,skipped))
     elif command == "cart":
         Need(words,0,1,"cart [file]")

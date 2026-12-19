@@ -22,7 +22,8 @@
 //      HELLO                       Start : the log is turned off. OK TI99CONTROL <version>
 //      BYE                         End : the log is turned on again (also after 10s silence).
 //      STATUS                      OK <paused> <typing> <menu> : each 0 or 1
-//      DIR <dir>                   OK <entries> : each <D or F>:<size>:<name>, comma separated
+//      DIR <dir> [start]           OK <entries> : each <D or F>:<size>:<name>, comma separated,
+//                                  from entry start (0) : as many as fit, so ask again from the next
 //      READ <file> <offset> <n>    OK <data> : up to n bytes (n up to 4096) from offset
 //      WRITE <file> <offset> <data>   Write into an existing file (extending it at its end)
 //      CREATE <file>               A new empty file (replacing any)
@@ -160,7 +161,9 @@ static void _Error(const char *message,int32_t code) {
 
 static void _Dir(void) {
     char name[FS_MAXFILENAMESIZE+1];
+    uint32_t start = 0,index = 0;
     if (!_Name(1,name)) { _Error("name",0);return; }
+    if (argumentCount > 2 && !_Number(2,&start)) { _Error("start",0);return; }
     int32_t h = FSOpenDirectory(name[0] == '\0' ? "/" : name);
     if (h < 0) { _Error("directory",h);return; }
     _Reply("OK ");
@@ -169,6 +172,7 @@ static void _Dir(void) {
     int32_t e;
     while ((e = FSReadDirectory(h,&info)) == 0 || e == FSERR_BADNAME) {
         if (e != 0) continue;                                                       // (Too long a name.)
+        if (index++ < start) continue;                                              // (Before the start.)
         if (strlen(reply) + strlen(info.name) * 2 + 16 >= LINE_SIZE) break;
         if (!first) strcat(reply,",");
         first = false;

@@ -15,7 +15,7 @@
 //          Rows 0-16, columns 0-28     Disassembly from the code address
 //          Rows 0-15, columns 30-36    R0-RF, the one that is P highlighted, X marked
 //          Rows 0-9,  columns 38-45    D, DF, P, X, T, IE, Q, EF1-4, INT, the breakpoint
-//          Row 16,    columns 30-40    Machine cycles run
+//          Row 16,    columns 31-40    CY : the machine cycles run in this frame (decimal)
 //          Row 11,    columns 38-41    IDLE, if waiting
 //          Rows 18-25                  Memory from the data address, 38 columns, centred
 //
@@ -113,8 +113,10 @@ void DBGDrawScreen(void) {
     if (dbg.breakpoint >= 0) Hex(42,9,dbg.breakpoint,4,DBG_DATA,DBG_BACKGROUND);
     else Text(42,9,"----",DBG_DATA,DBG_BACKGROUND);
     if (tms9995.idle) Text(39,11,"IDLE",DBG_HIGHLIGHT,DBG_BACKGROUND);
-    Text(39,14,"CY",DBG_ADDRESS,DBG_BACKGROUND);                                    // Cycles since the reset.
-    Hex(38,15,(uint32_t)tms9995.totalCycles,8,DBG_DATA,DBG_BACKGROUND);
+    char cycles[12];                                                                // Cycles run in this frame (decimal).
+    snprintf(cycles,sizeof(cycles),"%u",(unsigned)(tms9995.totalCycles - tms9995.frameCycles));
+    Text(31,16,"CY",DBG_ADDRESS,DBG_BACKGROUND);
+    Text(34,16,cycles,DBG_DATA,DBG_BACKGROUND);
 
     a = dbg.dataAddress;                                                            // Memory, centred.
     for (int row = CODE_LINES+1;row < CODE_LINES+1+MEMORY_LINES;row++) {

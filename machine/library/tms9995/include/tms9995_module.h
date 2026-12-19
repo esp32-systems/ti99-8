@@ -61,6 +61,7 @@ typedef struct _TMS9995State {
     int32_t breakA,breakB;                                                          // either of these (-1 : none),
     bool breakHit;                                                                  // and set this.
     uint64_t totalCycles;                                                           // CLKOUT cycles run since the reset.
+    uint64_t frameCycles;                                                           // totalCycles when this frame began (the app sets it).
 } TMS9995STATE;
 
 extern TMS9995STATE tms9995;

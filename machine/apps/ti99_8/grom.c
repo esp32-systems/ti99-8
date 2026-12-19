@@ -120,13 +120,49 @@ uint8_t GROMRead(int library,uint16_t port) {
     return b;
 }
 
+//
+//      An enhancement (documents/enhancements.md) : 4A cartridges that read the console's
+//      character sets from the 4A's GROM 0 addresses (Atarisoft's : Pac-Man), not through
+//      the pointers at >004C - >0050 the 99/8 keeps for them, get garbage on a real 99/8.
+//      When code in a cartridge's ROM (>6000 - >7FFF, 4A mode) sets the system GROM's address
+//      in one of the 4A's tables, it is moved to the same place in the 99/8's. Some (Ms. Pac-Man)
+//      tell the 4A's two consoles apart by the byte at >0017, >96 on the one whose tables are at
+//      these addresses : that code reads >96 there.
+//
+static const struct { uint16_t start,size,pointer; } fontTables[] = {
+    { 0x04B4,64 * 8,0x004C },                                                       // 6 x 8, characters 32-95
+    { 0x06B4,64 * 7,0x004E },                                                       // 5 x 7, 32-95
+    { 0x0874,31 * 7,0x0050 },                                                       // 5 x 7 lower case, 96-126
+};
+
+static bool _FromCartridge(void) {
+    return mem.crus && tms9995.pc >= 0x6000 && tms9995.pc < 0x8000;
+}
+
+static uint16_t _FontAddress(uint16_t address) {
+    if (!_FromCartridge()) return address;
+    for (unsigned i = 0;i < sizeof(fontTables) / sizeof(fontTables[0]);i++) {
+        uint16_t offset = (uint16_t)(address - fontTables[i].start);
+        if (offset < fontTables[i].size) {
+            GROMLIBRARY *g = &gromLibrary[GROM_SYSTEM];
+            uint16_t table = (uint16_t)((_GROMByte(g,fontTables[i].pointer) << 8) | _GROMByte(g,fontTables[i].pointer + 1));
+            return (uint16_t)(table + offset);
+        }
+    }
+    return address;
+}
+
 void GROMWrite(int library,uint16_t port,uint8_t data) {
     GROMLIBRARY *g = &gromLibrary[library];
     VAQGROMWait();
     g->readLow = false;
     if (port & 2) {                                                                 // The address : high, then low.
         g->address = (uint16_t)((g->address << 8) | data);
-        if (g->writeLow) _Fetch(g);
+        if (g->writeLow && library == GROM_SYSTEM) g->address = _FontAddress(g->address);
+        if (g->writeLow) {
+            _Fetch(g);
+            if (library == GROM_SYSTEM && g->address == 0x0018 && _FromCartridge()) g->buffer = 0x96;
+        }
         g->writeLow = !g->writeLow;
         return;
     }
