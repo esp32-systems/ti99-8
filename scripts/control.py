@@ -324,14 +324,16 @@ def Main():
         epilog = """commands:
   ls [dir]                      list the storage (SD card)
   get <file> [local]            copy a file from the storage
-  put <local> [file]            copy a file to the storage
+  put <local> [file]            copy a file to the storage (its folders made if need be)
   putall <local dir> [dir]      copy a directory, and those in it, to the storage (made if need
                                 be), skipping files there already at the same size
   rm <file>                     delete a file, or an empty directory
   mv <old> <new>                rename a file
   mkdir <dir>                   make a directory
 
-  cart [file]                   the cartridge in ; with a .ti8 on the storage, put it in and reset
+  cart [-f] [file]              the cartridge in ; with a .ti8 on the storage, put it in and reset.
+                                -f (--fastboot) : then start it : past the title screen, and its
+                                first program ([D]) chosen from the menu
   eject                         take the cartridge out and reset
   key <key> ...                 press keys of the keyboard, the emulator's own too : f1-f12
                                 up down left right pageup pagedown enter esc tab space
@@ -401,6 +403,25 @@ def PutAll(storage,local,target):
         print("{0} : {1} bytes".format(target + "/" + leaf,len(data)))
     return sent,skipped
 
+def WaitForScreen(c,text,timeout):
+    """Wait until the screen shows text : its lines."""
+    end = time.time() + timeout
+    while time.time() < end:
+        lines = ScreenText(c.link.Command("SCREEN"))
+        if any(text in line for line in lines):
+            return lines
+        time.sleep(0.25)
+    raise ControlError("The screen never showed " + text)
+
+def FastBoot(c,timeout):
+    """After a reset : past the title screen, and the cartridge's first program from the menu."""
+    WaitForScreen(c,"PRESS ANY KEY",timeout)
+    c.Press(["space"])
+    lines = WaitForScreen(c,"[D] FOR",timeout)
+    time.sleep(1)                                                               # (The menu takes keys a little after.)
+    c.Press(["d"])
+    print("Started :",[line for line in lines if "[D] FOR" in line][0].strip()[8:])
+
 def Need(words,low,high,usage):
     if not low <= len(words) <= high:
         raise ControlError("usage : " + usage)
@@ -422,6 +443,11 @@ def Run(c,words,args):
         Need(words,1,2,"put <local> [file]")
         data = open(words[0],"rb").read()
         name = words[1] if len(words) > 1 else os.path.basename(words[0])
+        folder = ""
+        for part in name.split("/")[:-1]:                                       # Its folders, made if need be.
+            folder = folder + "/" + part if folder else part
+            if not storage.Exists(folder):
+                storage.MakeDirectory(folder)
         storage.WriteAll(name,data,Progress(name,len(data)))
         print("{0} : {1} bytes".format(name,len(data)))
     elif command == "rm":
@@ -439,10 +465,14 @@ def Run(c,words,args):
         sent,skipped = PutAll(storage,words[0],target)
         print("{0} sent, {1} there already".format(sent,skipped))
     elif command == "cart":
-        Need(words,0,1,"cart [file]")
+        fast = any(w in ("-f","--fastboot") for w in words)
+        words = [w for w in words if w not in ("-f","--fastboot")]
+        Need(words,0,1,"cart [-f] [file]")
         reply = c.link.Command("CART",Name(words[0])) if words else c.link.Command("CART")
         title = bytes.fromhex(reply.strip()).decode("latin-1") if reply.strip() else ""
         print(title if title else "(no cartridge)")
+        if fast and title:
+            FastBoot(c,args.timeout)
     elif command == "eject":
         Need(words,0,0,"eject")
         c.link.Command("EJECT")

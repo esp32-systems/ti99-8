@@ -48,7 +48,8 @@ static inline uint64_t _Now(void) {
  */
 static void _DeadTime(uint64_t *ready,int dead) {
     uint64_t now = _Now();
-    if (now < *ready) { tms9995.waitCycles += (uint32_t)(*ready - now);now = *ready; }
+    if (*ready > now + dead) *ready = now;                                          // (From before a reset, when the
+    if (now < *ready) { tms9995.waitCycles += (uint32_t)(*ready - now);now = *ready; }   // count went back to 0.)
     *ready = now + dead;
 }
 
@@ -78,6 +79,7 @@ static void _Fetch(GROMLIBRARY *g) {
  * @brief      Put the libraries' GROMs in : the system library's 0-2, and the others.
  */
 void GROMReset(void) {
+    gromReady = vdpReady = 0;                                                       // The CPU's count starts again.
     static const struct { const uint8_t *data;int count; } roms[GROM_LIBRARIES] = {
         { gromSystem,3 },{ gromP0,8 },{ gromP8,8 },{ gromP3,3 }
     };

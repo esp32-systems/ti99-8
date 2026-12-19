@@ -10,7 +10,7 @@ Where the emulator goes beyond, or differs from, a real TI-99/8 : what is added,
 | Disk | An HX5102 Hexbus drive (slow, 5.25" disks) | DSK1-DSK4 are directories on the SD card (`ti99_8/dsk1` ...), files in the TIFILES format, answered at once (drive.c). A `dskN.dsk` sector image takes the sector command (for the p-System). The catalog : `OPEN #1:"HEXBUS.CA.101",INPUT,DISPLAY,FIXED 80`, a line a file |
 | Cartridges | The cartridge port | `.ti8` files (documents/cartridge.md) loaded from the SD card (F7) : GROMs may be 8K (GRAM dumps), bank switched ROMs up to 64 banks, Mini Memory's RAM kept across resets |
 | Speed | 10.738635MHz / 4 | `-speed` and the menu : 10% - 1000% |
-| 4A character sets | 4A cartridges that read the console's character sets from the 4A's GROM 0 addresses (>04B4, >06B4, >0874), not through the pointers at >004C - >0050, get garbage | The Pac-Man fix (grom.c) : when cartridge ROM code (>6000 - >7FFF, 4A mode) sets the system GROM's address in one of those tables, it is moved to the same place in the 99/8's ; a read of >0017 from there gets >96, which Ms. Pac-Man checks for that console |
+| 4A character sets | 4A cartridges that read the console's character sets from the 4A's GROM 0 addresses (>04B4, >06B4, >0874), not through the pointers at >004C - >0050, get garbage | The Pac-Man fix (grom.c) : when cartridge ROM code (>6000 - >7FFF, 4A mode) sets the system GROM's address in one of those tables, it is moved to the same place in the 99/8's ; a read of >0017 from there gets >96, which Ms. Pac-Man checks for that console. 7 cartridges require this |
 | Video | TMS9118 / TMS9129 | A V9938, the TMS9918 colours set at reset ; only the TMS9918 modes are used |
 
 ## Around the machine

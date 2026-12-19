@@ -2,11 +2,23 @@
 
 `scripts/control.py` drives the emulator on the board, through its USB-C port (the one the log uses), or on the PC (`-r`), started with `-control`. `make emulators` copies it to `build/control`. It needs pyserial for the board (`pip install pyserial`).
 
+The emulator on the PC : a cartridge put on its storage and put in.
+
 ```
 build/ti99_8 -storage store -control &
 build/control -r put "build/cartridges/Parsec (1982)(Texas Instruments)[PHM 3112].ti8" ti99_8/parsec.ti8
 build/control -r cart ti99_8/parsec.ti8
 build/control putall build/cartridges ti99_8          (all the cartridges onto the board's SD card)
+```
+
+The board : a cartridge copied onto its SD card, put in and started, with nothing pressed on the board. `-f` (fastboot) gets past the title screen and chooses the cartridge's first program, `[D]` on the menu (A - C are Extended BASIC II, the p-System and the speed). It takes about 15 seconds, most of it the title screen's start up.
+
+```
+build/control put "build/cartridges/Defender (1983)(Atari).ti8" ti99_8/defender.ti8
+build/control cart -f ti99_8/defender.ti8
+Defender
+Started : DEFENDER
+build/control screen                                  (the game's own screen)
 ```
 
 | Option | |
@@ -20,13 +32,13 @@ build/control putall build/cartridges ti99_8          (all the cartridges onto t
 | Files on the storage | |
 | --- | --- |
 | `ls [dir]` | List |
-| `get <file> [local]`, `put <local> [file]` | Copy from, copy to |
+| `get <file> [local]`, `put <local> [file]` | Copy from, copy to (put makes the file's folders if need be) |
 | `putall <local dir> [dir]` | Copy every file in a directory to one on the storage (made if need be), skipping those there already at the same size |
 | `rm <file>`, `mv <old> <new>`, `mkdir <dir>` | Delete (a file or an empty directory), rename, make a directory |
 
 | The TI-99/8 | |
 | --- | --- |
-| `cart [file]` | The cartridge in ; with a `.ti8` on the storage, put it in and reset |
+| `cart [-f] [file]` | The cartridge in ; with a `.ti8` on the storage, put it in and reset. `-f` (`--fastboot`) : then start it, past the title screen and its first program chosen from the menu |
 | `eject` | Take the cartridge out and reset |
 | `type <text>` | Type, as `-type` : `\n` is ENTER, `\p` a second's pause |
 | `key <key> ...` | Press keys of the PC's keyboard for 60ms, the emulator's own too : `key f10 down enter`. f1-f12, up down left right pageup pagedown enter esc tab space delete backspace minus equals lbracket rbracket semicolon quote comma period slash a-z 0-9 |

@@ -258,7 +258,7 @@ def control(*words):
 with tempfile.TemporaryDirectory() as tmp:
     with open(os.path.join(tmp, "load.bin"), "wb") as f:
         f.write(bytes([0x12, 0x34, 0x56, 0x78]))
-    emulator = subprocess.Popen([EMULATOR, "-headless", "-time", "60000", "-control", "-storage", tmp,
+    emulator = subprocess.Popen([EMULATOR, "-headless", "-time", "90000", "-control", "-storage", tmp,
                                  "-load", "load.bin@01F000"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         import time
@@ -296,7 +296,10 @@ with tempfile.TemporaryDirectory() as tmp:
         if defender:
             import shutil
             shutil.copy(defender, os.path.join(tmp, "defender.ti8"))
-            check("control : cart", "Defender" in control("cart", "defender.ti8"))
+            out = control("cart", "-f", "defender.ti8")
+            check("control : cart -f (fastboot)", "Defender" in out and "Started : DEFENDER" in out, out)
+            time.sleep(4)
+            check("control : the cartridge started", "ONE PLAYER EASY" in control("screen"), control("screen"))
             control("eject")
             check("control : eject", "(no cartridge)" in control("cart"))
     except subprocess.CalledProcessError as e:
