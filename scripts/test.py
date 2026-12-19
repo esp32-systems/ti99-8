@@ -80,6 +80,12 @@ memory = subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "machine", "apps
 report = memory.stdout.decode(errors="replace").strip().split("\n")
 check("memory : decoder and mapper checks (" + report[-1] + ")", memory.returncode == 0, "\n".join(report[-10:]))
 
+turtle = subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "documents", "turtle"), "clean", "check"],
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+report = turtle.stdout.decode(errors="replace").strip().split("\n")
+check("p-System assembler and linker : Turtlegraphics built as TI's", turtle.returncode == 0 and
+      sum("the same" in r for r in report) == 3, "\n".join(report[-10:]))
+
 def state(args, ms=300, screenshot=None, wav=None):
     """Run the machine (0.3s : the start up) ; the -state file as a dictionary (the rest of each line after its name)."""
     with tempfile.TemporaryDirectory() as tmp:
