@@ -15,7 +15,7 @@ Decoded in this order. "Read" / "write" : the device answers only that ; the oth
 | VDP | $8800 read, $8C00 write (bit 1 : status / address) | $F810 |
 | Speech | $9000 read, $9400 write | $F820 |
 | System GROMs | $9800 read, $9C00 write | $F830 |
-| GROM libraries, when PTGEN* = 0 | $F840 TTS, $F850 P8, $F860 P3 | the same |
+| GROM libraries, when PTGEN* = 0 | $F840 p-System library 0, $F850 P8, $F860 P3 | the same |
 | Anything else | through the mapper | through the mapper |
 
 - The SRAM is $8000-$87FF in 4A mode, as the Mapper Specifications' decode equation (3.10.1) and MAME have it, not $8000-$83FF as the Armadillo specification's map shows : the ROM puts XOP 5's workspace at $8410. The sound chip's port is decoded first, so a write to $8400 goes to the sound chip and a read gives the SRAM.

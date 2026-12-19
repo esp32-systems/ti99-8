@@ -2,7 +2,7 @@
 
 What has been learnt so far, from MAME (ti99_8.cpp, bus/ti99/internal/998board.cpp / .h), Ninerpedia and the ROMs in documents/roms. These are references only : no code is copied. Where the sources disagree or are unsure it says so. The 1983 TI documents on WHTech / ti99.eu (the mapper specification, the I/O port specification, the commented source listings) are not yet read : they should settle the open points.
 
-The TI-99/8 was TI's successor to the TI-99/4A, cancelled in 1983. About 150 prototypes were made, in two board revisions. It runs most 4A software in a compatibility mode, and has Extended BASIC II, a UCSD p-System (Pascal IV.12), text to speech and the Hexbus built in.
+The TI-99/8 was TI's successor to the TI-99/4A, cancelled in 1983. About 150 prototypes were made, in two board revisions. It runs most 4A software in a compatibility mode, and has Extended BASIC II, a UCSD p-System (Pascal IV.12), speech (a fixed vocabulary) and the Hexbus built in.
 
 ## Overview
 
@@ -58,7 +58,7 @@ Each GROM is 6K at an 8K boundary in its library's 64K. ROM files are named gM_N
 | Port | Library | GROMs |
 | --- | --- | --- |
 | $F830 ($9800 in 4A mode) | System : the OS, Extended BASIC II | 3 (0-2) |
-| $F840 | Text to speech | 8 |
+| $F840 | p-System library 0 (MAME : "text to speech" ; see documents/roms/README.md) | 8 |
 | $F850 | Pascal (P8) | 8 |
 | $F860 | Pascal (P3) | 3 |
 
@@ -134,7 +134,7 @@ Registers at $FF5FF8-$FF5FFE (read : data, status, control, transmit ; write : t
 | rom1.u25 | 32K | Physical $FFA000-$FFDFFF ($0000-$3FFF), DSR windows ($4000-$7FFF). Has the 4A style equates (VSBW, KSCAN, GPLLNK, DSRLNK...). |
 | pascal.u25a | 16K | Physical $F00000. |
 | g0-g2_f830.bin | 3 x 6K | System GROMs. |
-| g0-g7_f840.bin | 8 x 6K | Text to speech GROMs. |
+| g0-g7_f840.bin | 8 x 6K | The p-System's GROM library 0 (not text to speech, as MAME has it). |
 | g0-g7_f850.bin | 8 x 6K | Pascal (P8) GROMs. |
 | g0-g2_f860.bin | 3 x 6K | Pascal (P3) GROMs. |
 | cd2325a.vsm, cd2326a.vsm | 2 x 16K | Speech ROMs. |
@@ -143,7 +143,7 @@ Registers at $FF5FF8-$FF5FFE (read : data, status, control, transmit ; write : t
 
 - The OS and TI Extended BASIC II (about 60K free for programs ; more with a memory card). A start up menu like the 4A's ; a choice of 4A speed.
 - UCSD p-System IV.12 (the GROMs are missing or broken on most real machines).
-- Text to speech.
+- Speech : CALL SAY and CALL SPGET in Extended BASIC II, from the speech ROMs' vocabulary. No text to speech is in the ROMs.
 - 4A cartridges mostly work. Not 4A Extended BASIC (the built in one conflicts) ; Editor / Assembler fails its 32K check ; Terminal Emulator II only as a terminal. Ninerpedia : the V3.0 OS shows only cartridges that have at least one GROM (so ROM only cartridges, such as Atari's, may not appear).
 
 ## Cartridges available

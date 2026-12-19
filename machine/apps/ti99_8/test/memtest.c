@@ -161,10 +161,10 @@ int main(void) {
     Write(0x8810,0x5A);CHECK("native : $8810 is DRAM",mem.dram[0x8810] == 0x5A);
     Write(0x8400,0x5B);CHECK("native : $8400 is DRAM",mem.dram[0x8400] == 0x5B);
     MEMCRUWrite(21,false);
-    CHECK("CRU 21 = 0 : the GROM libraries",Read(0xF840) == 0xA0 + MEMD_GROM_TTS &&
+    CHECK("CRU 21 = 0 : the GROM libraries",Read(0xF840) == 0xA0 + MEMD_GROM_P0 &&
             Read(0xF852) == 0xA0 + MEMD_GROM_P8 && Read(0xF860) == 0xA0 + MEMD_GROM_P3);
     MEMCRUWrite(20,true);
-    CHECK("4A mode : the GROM libraries too",Read(0xF840) == 0xA0 + MEMD_GROM_TTS);
+    CHECK("4A mode : the GROM libraries too",Read(0xF840) == 0xA0 + MEMD_GROM_P0);
     Write(0xF000,0x66);
     CHECK("4A mode : $F000 is DRAM",mem.dram[0xF000] == 0x66);
 

@@ -10,7 +10,8 @@
 #       makeroms.py <documents/roms directory> <roms.c>
 #
 #       A GROM library is its GROMs' 6K one after another (GROM n at 6K x n). The speech
-#       ROMs are made into C by the stage that uses them.
+#       ROMs (cd2325a.vsm, cd2326a.vsm) are one 32K array, as dumped : each byte as the
+#       synthesizer reads it serially, its first bit in bit 0.
 #
 # *******************************************************************************************
 # *******************************************************************************************
@@ -38,7 +39,7 @@ for name, cname, size, what in ROMS:
 
 GROMS = [   # (library, C name, count, what)
     ("f830", "gromSystem", 3, "The system GROMs : $9800 / $F830"),
-    ("f840", "gromTTS",    8, "The text to speech GROMs : $F840"),
+    ("f840", "gromP0",    8, "The p-System GROM library 0 : $F840 (MAME calls it text to speech)"),
     ("f850", "gromP8",     8, "The Pascal (P8) GROMs : $F850"),
     ("f860", "gromP3",     3, "The Pascal (P3) GROMs : $F860"),
 ]
@@ -53,4 +54,12 @@ for lib, cname, count, what in GROMS:
     for i in range(0, len(data), 16):
         out.write("    " + ",".join("0x%02X" % b for b in data[i:i + 16]) + ",\n")
     out.write("};\n")
+
+data = b"".join(open(os.path.join(directory, n), "rb").read() for n in ("cd2325a.vsm", "cd2326a.vsm"))
+assert len(data) == 32768, "the speech ROMs are not 2 x 16K"
+out.write("\n//\n//      The speech ROMs : the synthesizer's 32K (cd2325a.vsm, cd2326a.vsm)\n//\n")
+out.write("const uint8_t speechROM[32768] = {\n")
+for i in range(0, len(data), 16):
+    out.write("    " + ",".join("0x%02X" % b for b in data[i:i + 16]) + ",\n")
+out.write("};\n")
 out.close()

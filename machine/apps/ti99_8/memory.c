@@ -250,7 +250,7 @@ static int _LogicalDevice(uint16_t address,bool reading) {
         }
     }
     if (mem.ptgen) {
-        if (port == 0xF840) return MEMD_GROM_TTS;
+        if (port == 0xF840) return MEMD_GROM_P0;
         if (port == 0xF850) return MEMD_GROM_P8;
         if (port == 0xF860) return MEMD_GROM_P3;
     }

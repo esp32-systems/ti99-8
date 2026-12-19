@@ -23,3 +23,4 @@
 #include "tms9995_module.h"                                                         // TMS9995 CPU
 #include "vdp_module.h"                                                             // V9938 (TMS9918 modes) video
 #include "sn76496_module.h"                                                         // SN76496 sound
+#include "tms5220_module.h"                                                         // TMS5200 / TMS5220 speech

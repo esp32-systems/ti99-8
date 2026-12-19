@@ -83,12 +83,14 @@ static uint32_t _PaletteVersion(void) {
 static const OUTVIDEOSOURCE videoSource = { _RenderLine,_GetPalette,_PaletteVersion };
 
 static void _SoundReset(void) { SN76Reset(); }
-static void _SoundSetRate(int rate) { SN76SetSampleRate(rate); }
+static void _SoundSetRate(int rate) { SN76SetSampleRate(rate);TMS52SetSampleRate(rate); }
 static bool muted = false;
 
 static void _SoundGetSample(int16_t *left,int16_t *right) {
-    int16_t s = SN76GetSample();                                                    // Run while muted : the chip keeps
-    *left = *right = muted ? 0 : s;                                                 // its place.
+    int32_t s = SN76GetSample() + TMS52GetSample();                                 // The sound chip and the speech.
+    if (s > 32767) s = 32767;                                                       // Run while muted : the chips
+    if (s < -32768) s = -32768;                                                     // keep their place.
+    *left = *right = muted ? 0 : (int16_t)s;
 }
 
 /**

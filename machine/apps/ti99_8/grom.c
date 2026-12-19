@@ -3,7 +3,7 @@
 //
 //      Name :      grom.c
 //      Purpose :   The GROM libraries : the system GROMs ($9800 / $F830), and behind
-//                  PTGEN* text to speech ($F840) and the Pascal P8 ($F850) and P3 ($F860).
+//                  PTGEN* the p-System's GROM libraries 0 ($F840), P8 ($F850) and P3 ($F860).
 //                  The VAQUERRO dead times for the GROMs and the VDP.
 //      Date :      18th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
@@ -79,7 +79,7 @@ static void _Fetch(GROMLIBRARY *g) {
  */
 void GROMReset(void) {
     static const struct { const uint8_t *data;int count; } roms[GROM_LIBRARIES] = {
-        { gromSystem,3 },{ gromTTS,8 },{ gromP8,8 },{ gromP3,3 }
+        { gromSystem,3 },{ gromP0,8 },{ gromP8,8 },{ gromP3,3 }
     };
     for (int i = 0;i < GROM_LIBRARIES;i++) {
         GROMLIBRARY *g = &gromLibrary[i];
@@ -174,11 +174,11 @@ void GROMWrite(int library,uint16_t port,uint8_t data) {
 //      The handlers memory.c calls.
 //
 static uint8_t _ReadSystem(uint16_t a) { return GROMRead(GROM_SYSTEM,a); }
-static uint8_t _ReadTTS(uint16_t a) { return GROMRead(GROM_TTS,a); }
+static uint8_t _ReadP0(uint16_t a) { return GROMRead(GROM_P0,a); }
 static uint8_t _ReadP8(uint16_t a) { return GROMRead(GROM_P8,a); }
 static uint8_t _ReadP3(uint16_t a) { return GROMRead(GROM_P3,a); }
 static void _WriteSystem(uint16_t a,uint8_t d) { GROMWrite(GROM_SYSTEM,a,d); }
-static void _WriteTTS(uint16_t a,uint8_t d) { GROMWrite(GROM_TTS,a,d); }
+static void _WriteP0(uint16_t a,uint8_t d) { GROMWrite(GROM_P0,a,d); }
 static void _WriteP8(uint16_t a,uint8_t d) { GROMWrite(GROM_P8,a,d); }
 static void _WriteP3(uint16_t a,uint8_t d) { GROMWrite(GROM_P3,a,d); }
 
@@ -187,7 +187,7 @@ static void _WriteP3(uint16_t a,uint8_t d) { GROMWrite(GROM_P3,a,d); }
  */
 void GROMInitialise(void) {
     MEMSetDevice(MEMD_GROM_SYSTEM,_ReadSystem,_WriteSystem);
-    MEMSetDevice(MEMD_GROM_TTS,_ReadTTS,_WriteTTS);
+    MEMSetDevice(MEMD_GROM_P0,_ReadP0,_WriteP0);
     MEMSetDevice(MEMD_GROM_P8,_ReadP8,_WriteP8);
     MEMSetDevice(MEMD_GROM_P3,_ReadP3,_WriteP3);
     GROMReset();

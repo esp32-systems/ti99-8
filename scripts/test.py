@@ -21,6 +21,7 @@
 #       -screenshot.
 #       Stage 12 (the storage) : Extended BASIC II saving, loading, writing and reading files on
 #       the Hexbus drives, and their catalog.
+#       Stage 13 (speech) : CALL SAY and SPGET, the frames spoken and the sound.
 #
 # *******************************************************************************************
 
@@ -220,6 +221,30 @@ with tempfile.TemporaryDirectory() as tmp:
     lines = [line.strip() for line in text.split("\n")]
     check("storage : the catalog (HEXBUS.CA.101)", any(l.startswith("FILES      PROGRAM ") for l in lines) and
           "SEQ        DIS/VAR 80    2" in lines and "END" in lines, text)
+
+#
+#       Speech (stage 13) : CALL SAY from the speech ROM (Speak), and SPGET's data through
+#       the FIFO (Speak External) : HELLO is 25 frames each way. Then at the real speed, the
+#       speech heard in the sound (-wav).
+#
+with tempfile.TemporaryDirectory() as tmp:
+    s = state(["-storage", tmp, "-speed", "1000", "-type", ' \\p\\pa\\p\\p\\pCALL SAY("HELLO")\\n\\p\\p'
+               'CALL SPGET("HELLO",A$)::PRINT LEN(A$)::CALL SAY(,A$)\\n\\p\\p'], 14000)
+    frames = s.get("SPEECH", "").split()
+    check("speech : SAY and SPGET / SAY, 25 frames each, then quiet", frames == ["0", "50"], str(frames))
+    check("speech : SPGET's string, 90 bytes", "90" in [line.strip() for line in screen(s).split("\n")], screen(s))
+    wav = os.path.join(tmp, "say.wav")
+    state(["-type", ' \\p\\pa\\p\\p\\pCALL SAY("HELLO")\\n'], 15000, wav=wav)
+    if os.path.exists(wav):
+        with wave.open(wav) as w:
+            rate, channels, count = w.getframerate(), w.getnchannels(), w.getnframes()
+            samples = struct.unpack("<{0}h".format(count * channels), w.readframes(count))[::channels]
+        tail = samples[int(rate * 11):]                                           # (After the beeps.)
+        loud = [i for i, v in enumerate(tail) if abs(v) > 500]
+        seconds = (loud[-1] - loud[0]) / rate if loud else 0
+        check("speech : HELLO heard, 0.3-0.7s", 0.3 < seconds < 0.7, "{0:.2f}s".format(seconds))
+    else:
+        check("speech : -wav made", False)
 
 #
 #       control.py (stage 11) : the emulator on the PC with -control, driven as the board is.

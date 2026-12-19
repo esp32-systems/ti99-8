@@ -49,6 +49,7 @@ static void ResetMachine(void) {
     T9901Reset();
     GROMReset();
     HEXReset();
+    SPCReset();
     CARTReset();
     VIDReset();
     CPUReset();
@@ -72,6 +73,7 @@ static void WriteState(const char *fileName) {
     char text[48];
     for (int i = 0;i < 24;i++) { VIDScreenText(i,text);fprintf(f,"ROW%02d %s\n",i,text); }
     for (int i = 0;i < 4;i++) fprintf(f,"SOUND%d %03X %X\n",i,i < 3 ? SN76GetTone(i) : 0,SN76GetVolume(i));
+    fprintf(f,"SPEECH %d %u\n",TMS52Talking() ? 1 : 0,(unsigned)TMS52Frames());
     fclose(f);
 }
 
@@ -179,6 +181,7 @@ int MAINPROGRAM(int argc,char *argv[]) {
     MEMSetExpansion(expansion);
     GROMInitialise();
     HEXInitialise();
+    SPCInitialise(VIDFrameLines() * (fiftyHz ? 50 : 60));
     CARTInitialise();
     for (int i = 1;i < argc-1;i++) {                                                // -cart <file.ti8>
         if (strcmp(argv[i],"-cart") != 0) continue;
@@ -224,6 +227,7 @@ int MAINPROGRAM(int argc,char *argv[]) {
             T9901Clock(run);
             T9901SetInput(1,MEMViolation());
             VIDEndLine(line);
+            SPCEndLine();
             if (++line == lines) {                                                  // A frame : the keys.
                 line = 0;
                 tms9995.frameCycles = tms9995.totalCycles;                          // (The debugger's CY.)

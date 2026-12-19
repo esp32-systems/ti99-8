@@ -11,8 +11,17 @@ Notes for picking the work up later.
 
 ## Next
 
-- The user asked for stages 10-15 (2026-12-18). 12 storage done (2026-12-19) ; 13 speech next.
+- The user asked for stages 10-15 (2026-12-18). 12 storage and 13 speech done (2026-12-19) ; 14 board, 15 documents next ; 16 Pascal after.
 - Waiting for the board (it dropped off USB twice, 2026-12-18 : no /dev/ttyACM0) : upload (bootcart.h removed : the F7 loader and the SD card now), then build/control putall build/cartridges ti99_8, then check F7 loads one.
+
+## Stage 13 (speech, done on the PC 2026-12-19)
+
+- machine/library/tms5220 : the synthesizer, new, from TI's TMS 5220 data manual (WHTech "Datasheets - TI" : TMS5220.PDF, its page 27 coding table ; the TMS5220C and TMS6100 manuals). Commands, status, the FIFO, LPC frames at 8kHz through the lattice filter. Run from the machine's loop (speech.c : a share of the samples each scan line), buffered, mixed with the SN76496 in video.c.
+- Bit order (worked out, and consistent with SPGET's bit reversal in gsub2.gpl) : the .vsm files hold each byte as read serially, bit 0 first ; fields are made first bit highest ; Read Byte gives the CPU the byte reversed. The FIFO's bytes are read bit 0 first too.
+- Not known, so approximated : the TMS5200's own pitch table (the TMS5220's used) and the chip's chirp (made up). Speech sounds right in length ; how close it sounds is for the user to judge. READY is not held while the chip is busy.
+- The $F840 GROMs are not text to speech (MAME's label) but the p-System's GROM library 0 (TI's equate99.asm ; the boot block the menu reads) : renamed gromP0 / GROM_P0 ; the user folded the old stage 14 (disassemble them) into the Pascal stage (now 16), with $F850 / $F860.
+- machine/apps/ti99_8/scripts/makeroms.py makes the speech ROM's C array too.
+- make test : 3 speech checks (SAY and SPGET / SAY, 25 frames each ; HELLO heard in -wav). Uploaded to the board (2026-12-19) for the user to listen to.
 
 ## Stage 12 (storage, done 2026-12-19)
 

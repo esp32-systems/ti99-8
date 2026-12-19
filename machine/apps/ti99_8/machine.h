@@ -22,6 +22,7 @@
 extern const uint8_t rom0[8192];                                                    // roms.c (scripts/makeroms.py)
 extern const uint8_t rom1[32768];
 extern const uint8_t pascalROM[16384];
+extern const uint8_t speechROM[32768];
 
 //
 //      memory.c : the logical decoder (VAQUERRO), the SRAM, the mapper (AMIGO) and the
@@ -35,7 +36,7 @@ enum {                                                                          
     MEMD_SOUND,                                                                     // Write : (logical address,data)
     MEMD_VDP,                                                                       // Address bit 1 : register / status
     MEMD_SPEECH,
-    MEMD_GROM_SYSTEM,MEMD_GROM_TTS,MEMD_GROM_P8,MEMD_GROM_P3,                       // Address bit 1 : the address port
+    MEMD_GROM_SYSTEM,MEMD_GROM_P0,MEMD_GROM_P8,MEMD_GROM_P3,                       // Address bit 1 : the address port
     MEMD_OSO,                                                                       // The Hexbus : register 0-7
     MEMD_CARTRIDGE,                                                                 // Offset $0000-$3FFF ($FF6000-$FF9FFF)
     MEMD_COUNT
@@ -124,7 +125,7 @@ bool T9901FindKey(char ch,int *column,int *bit,bool *shift);                    
 //
 //      grom.c : the GROM libraries, and VAQUERRO's dead times.
 //
-enum { GROM_SYSTEM,GROM_TTS,GROM_P8,GROM_P3,GROM_LIBRARIES };
+enum { GROM_SYSTEM,GROM_P0,GROM_P8,GROM_P3,GROM_LIBRARIES };
 
 typedef struct _GROMLibrary {
     const uint8_t *data[8];                                                         // GROMs 0-7, NULL : none,
@@ -136,7 +137,7 @@ typedef struct _GROMLibrary {
 } GROMLIBRARY;
 
 extern GROMLIBRARY gromLibrary[GROM_LIBRARIES];
-extern const uint8_t gromSystem[3 * 6144],gromTTS[8 * 6144],gromP8[8 * 6144],gromP3[3 * 6144];
+extern const uint8_t gromSystem[3 * 6144],gromP0[8 * 6144],gromP8[8 * 6144],gromP3[3 * 6144];
 
 void GROMInitialise(void);
 void GROMReset(void);
@@ -159,6 +160,13 @@ int VIDScreenText(int row,char *text);                                          
 //
 //      hexbus.c : OSO, with nothing on the Hexbus (stage 12 adds the drive).
 //
+//
+//      speech.c : the built in speech (the library's TMS5220, the speech ROM).
+//
+void SPCInitialise(int linesPerSecond);
+void SPCReset(void);
+void SPCEndLine(void);
+
 void HEXInitialise(void);
 void HEXReset(void);
 
