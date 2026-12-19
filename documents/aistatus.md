@@ -11,7 +11,15 @@ Notes for picking the work up later.
 
 ## Next
 
-- The user asked for stages 10-15 (2026-12-18). 12 storage and 13 speech done (2026-12-19) ; 14 board, 15 documents next ; 16 Pascal after.
+- The user asked for stages 10-15 (2026-12-18) : all done (2026-12-19). 16 Pascal next.
+
+## Stages 14 and 15 (board, documents : done 2026-12-19)
+
+- On the board : the F7 loader opens ti99_8 with [..] first ; Defender loaded through it. control.py cart -f starts Defender in 2.5s.
+- Fixed : after a reset (control's RESET, F1, the menu) the GROM / VDP dead times kept the old cycle count, so the first GROM read waited as long as the machine had run (grom.c clears them). Never seen on the PC, where every check starts afresh.
+- Fixed : the control link's key presses are queued (keyboard.c) ; each stays down until something has read it down, and up until read up (a second at most). The same key twice could otherwise give one press on the board.
+- Speech : the user compared the board with the TI-99/4A Speech Synthesizer video (youtube.com/watch?v=n-ggVonHVno, about 8:00 : CALL SAY("HELLO"), CALL SAY("I AM #TEXAS INSTRUMENTS# HOW ARE YOU")) : it sounds the same. A word not in the vocabulary (TEXAS alone) is spelt out by XB, letter by letter.
+- Documents : README.md rewritten, documents/use.md new.
 - Waiting for the board (it dropped off USB twice, 2026-12-18 : no /dev/ttyACM0) : upload (bootcart.h removed : the F7 loader and the SD card now), then build/control putall build/cartridges ti99_8, then check F7 loads one.
 
 ## Stage 13 (speech, done on the PC 2026-12-19)
