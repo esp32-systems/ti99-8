@@ -4,7 +4,7 @@ For whoever carries on, on 25th December 2026.
 
 - **It follows the reference design.** It was compared with the version before, byte for byte, with 252 cartridges (`../validation.md`).
 - **It hasn't run on the board since.** The board is shared : don't use it unless the owner says so for that time, and follow `/aux/systems/board.md`. Compiling for it is always all right.
-- **Its history has the ROMs, TI's source and manuals**, and it is on Codeberg. That has to come out before anything goes to GitHub (`github.md`).
+- **Commit at the end of each stage, and push it.** It is https://github.com/esp32-systems/ti99-8. GitHub builds each push, and makes the releases : `github.md`, which says what to check first.
 - `documents/reference` isn't in git. A copy of the whole repository, as it was, is kept by the owner.
 - `mem` in internal RAM is 194K, and the picture 77K. There is little left, so new tables should go in PSRAM.
 - No code from other emulators is copied.
@@ -13,7 +13,7 @@ Everything below is the notes from before, a stage at a time, newest first. File
 
 ## Where things are (2026-12-18)
 
-- plan.md : 17 stages (17 Windows, added 2026-12-19 ; 16's own plan is ucsd.md) ; stages 1-15 done (2026-12-19). The repository is on Codeberg (codeberg.org/paulscottrobson/ti99-8, branch main). documents/old (the scans, the disk images) and documents/text (the proofread sources) were deleted (fc4794c) : they are in the git history ; the marked up sources of the typeset manuals are kept in (a directory on the owner's PC) hardware.md : the hardware as learnt so far.
+- plan.md : 17 stages (17 Windows, added 2026-12-19 ; 16's own plan is ucsd.md) ; stages 1-15 done (2026-12-19). documents/old (the scans, the disk images) and documents/text (the proofread sources) were deleted, and came out of the whole history on 25th December 2026 ; the marked up sources of the typeset manuals are kept in (a directory on the owner's PC) hardware.md : the hardware as learnt so far.
 - documents/development/notes.md : the user's brief. documents/reference/roms : the ROMs (MAME's ti99_8 set unpacked, 27 files, listed in hardware.md).
 - Sources read : MAME master, src/mame/ti/ti99_8.cpp and src/devices/bus/ti99/internal/998board.cpp / .h (read in full) ; Ninerpedia's TI-99/8 page (an overview : no maps or ports). The WHTech 99/8 documents (converted in documents/, the original scans and disk images in documents/old) and the 99/8 source disks (documents/reference/rom-source).
 - Seen in the ROMs : rom0.u4's reset vector is WP $83E0, PC $0D2A (4A mode, the scratchpad workspace) ; rom1.u25 has the keyboard tables and the 4A's equate names (VSBW, KSCAN, DSRLNK...).
@@ -21,7 +21,7 @@ Everything below is the notes from before, a stage at a time, newest first. File
 ## Next
 
 - The user asked for stages 10-15 (2026-12-18) : all done (2026-12-19). 16 Pascal next.
-- Stage 16 in progress : see ucsd.md's Progress. Done since d107177 : the Editor by keys (CTRL C, `\cX`), its check, make upload, the GROM libraries question settled. test.py's run() timeout now grows with -time (the 90s Editor check went past 60s). Left : the Turtlegraphics port (ucsd.md : the Python assembler / linker and documents/reference/turtle are done), step 6 (the GROMs as source, parked). Step 1's manuals are done ; the Assembler / Linker manual is not wanted (the user, 2026-12-19). (a directory on the owner's PC) was found missing on 2026-12-19 (the earlier manuals' marked up sources, ocr.py) : only pascal/asm (the Assembler / Linker scans) and tessdata (tesseract's eng.traineddata, the system one is gone) are there now.
+- Stage 16 in progress : see ucsd.md's Progress. Done since 43e3ac0 : the Editor by keys (CTRL C, `\cX`), its check, make upload, the GROM libraries question settled. test.py's run() timeout now grows with -time (the 90s Editor check went past 60s). Left : the Turtlegraphics port (ucsd.md : the Python assembler / linker and documents/reference/turtle are done), step 6 (the GROMs as source, parked). Step 1's manuals are done ; the Assembler / Linker manual is not wanted (the user, 2026-12-19). (a directory on the owner's PC) was found missing on 2026-12-19 (the earlier manuals' marked up sources, ocr.py) : only pascal/asm (the Assembler / Linker scans) and tessdata (tesseract's eng.traineddata, the system one is gone) are there now.
 
 ## Stages 14 and 15 (board, documents : done 2026-12-19)
 
