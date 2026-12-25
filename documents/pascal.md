@@ -2,7 +2,7 @@
 
 The TI-99/8 has the UCSD p-System, version IV.12, built in, as the real machine was meant to. In the emulator it runs with the disks of the TI-99/4A's p-System (version IV.0, on the P-Code Card): its Filer, Editor and Pascal compiler run on the 99/8's system.
 
-Everything here was found by trying it on the emulator. TI's manuals for the 4A's p-System are in documents/pascal, typeset from the scans. documents/develop/ucsd.md is the plan for this part of the work.
+Everything here was found by trying it on the emulator. TI's manuals for the 4A's p-System are in documents/reference/pascal, typeset from the scans. documents/development/ucsd.md is the plan for this part of the work.
 
 ## Starting it
 
@@ -37,7 +37,7 @@ The p-System uses disk images, not the DSKn folders that Extended BASIC II uses 
 
 The p-System reads and writes them a sector at a time through the Hexbus (drive.c, commands $12 and $13). It asks only for the first two drives. A volume can be named by its unit (`#4:`) or by its name (`EDT/FLR:`).
 
-documents/ucsd pascal has three of the 4A's disks:
+documents/reference/ucsd pascal has three of the 4A's disks:
 
 | Image | Volume | Holds |
 | --- | --- | --- |
@@ -45,24 +45,24 @@ documents/ucsd pascal has three of the 4A's disks:
 | COMPILER.DSK | COMPILR: | SYSTEM.COMPILER, SCREENOPS.CODE, COMMANDIO.CODE, SYSTEM.LIBRARY |
 | ASM-LNK.DSK | ASM/LNK: | SYSTEM.ASSMBLER, SYSTEM.LINKER, 9900.OPCODES, 9900.ERRORS |
 
-A good set-up for writing Pascal: EDT-FIL as DSK1 (#4), COMPILER as DSK2 (#5). On the board, copy them to the SD card with `build/control` (documents/control.md):
+A good set-up for writing Pascal: EDT-FIL as DSK1 (#4), COMPILER as DSK2 (#5). On the board, copy them to the SD card with `source/scripts/control.py` (documents/components/control.md):
 
 ```
-build/control put "documents/ucsd pascal/EDT-FIL.DSK" ti99_8/dsk1.dsk
-build/control put "documents/ucsd pascal/COMPILER.DSK" ti99_8/dsk2.dsk
+source/scripts/control.py put "documents/reference/ucsd pascal/EDT-FIL.DSK" ti99_8/dsk1.dsk
+source/scripts/control.py put "documents/reference/ucsd pascal/COMPILER.DSK" ti99_8/dsk2.dsk
 ```
 
 Change a disk image between programs, at the command line. How soon the p-System notices a changed disk is not checked yet : as on the 4A, I(nitialize, or the Filer's V(olumes, should make it look again.
 
-## Files on the PC : scripts/ucsddisk.py
+## Files on the PC : source/scripts/ucsddisk.py
 
-`scripts/ucsddisk.py` lists a disk image's p-System volume, and copies files to and from it. A text file is turned into, and out of, the p-System's own text format (a header block, then 1024 byte pages of lines):
+`source/scripts/ucsddisk.py` lists a disk image's p-System volume, and copies files to and from it. A text file is turned into, and out of, the p-System's own text format (a header block, then 1024 byte pages of lines):
 
 ```
-scripts/ucsddisk.py dsk1.dsk ls                       # the files
-scripts/ucsddisk.py dsk1.dsk put hello.txt HELLO.TEXT # a Pascal source, from plain text
-scripts/ucsddisk.py dsk1.dsk get HELLO.TEXT hello.txt # and back
-scripts/ucsddisk.py dsk1.dsk get HELLO.CODE           # any file, as it is
+source/scripts/ucsddisk.py dsk1.dsk ls                       # the files
+source/scripts/ucsddisk.py dsk1.dsk put hello.txt HELLO.TEXT # a Pascal source, from plain text
+source/scripts/ucsddisk.py dsk1.dsk get HELLO.TEXT hello.txt # and back
+source/scripts/ucsddisk.py dsk1.dsk get HELLO.CODE           # any file, as it is
 ```
 
 `put` puts the file in the first gap on the volume big enough for it, and replaces a file of the same name.
@@ -102,7 +102,7 @@ Or with the Editor : E, Return (no workfile), I(nsert, type the program, then CT
 
 ## The keys
 
-The p-System reads the 99/8's keyboard ; the PC keys are those of documents/use.md (Ctrl is CTRL, Alt is FCTN). Its special keys are the 4A's (TI's Editor manual, page 8) :
+The p-System reads the 99/8's keyboard ; the PC keys are those of documents/usage.md (Ctrl is CTRL, Alt is FCTN). Its special keys are the 4A's (TI's Editor manual, page 8) :
 
 | Key | TI keys | PC keys | |
 | --- | --- | --- | --- |

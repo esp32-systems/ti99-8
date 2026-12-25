@@ -1,0 +1,22 @@
+  -cart <file>     put in a cartridge (.ti8 : documents/components/cartridge.md ; source/scripts/convertcarts.py)
+  -load <file>     the same
+  -boot <letter>   past the title screen, and choose from the menu : A Extended BASIC II, B p-System,
+                   C set speed, D (and on) a cartridge's programs. -type's text is typed after it
+  -type <text>     press keys, one at a time, from 3s after the start. \n is ENTER, \p waits 1s, \cX is CTRL X
+  -50hz, -60hz     a TMS9129 VDP, 50 frames a second, or the TMS9118, 60
+  -noexpansion     no 128K expansion RAM ($010000-$02FFFF) : the 64K DRAM only
+  -speed <n>       run at n times the speed (1-16) ; 0, or max, is flat out
+  -frames <n>      run for n frames, then close
+  -screenshot <file>   save the display, as a PPM file on the PC, when it closes
+  -dump <file>     save the memory, registers and VRAM when it closes
+For tests :
+  -state <file>    write the CPU, the map, the SRAM and the screen, as text, when it closes
+  -ram <f>@<addr>  put a file into physical RAM (hex address, 24 bit) after the reset
+  -trace <file>    write every instruction's address, with WP, ST and the cycles before it
+  -sound <file>    write the sound as a WAV, in the machine's time (it isn't heard)
+The keyboard is the TI-99/8's : Alt is FCTN, Escape is BACK, Insert and Delete theirs, and the cursor keys FCTN
+and E, S, D, X. Gamepads 1 and 2 are the joysticks.
+Print Screen (or F12) the menu, Scroll Lock the debugger, Ctrl-F12 turbo, Ctrl-Escape restart.
+Disks are ti99_8/dsk1 to dsk4 on the storage, or images, ti99_8/dsk1.dsk.
+Files are on the storage, or the PC (a name that is a file in the current directory, or a full path).
+Example : ti99_8 -cart "Alpiner (1982)(Texas Instruments).ti8" -boot d

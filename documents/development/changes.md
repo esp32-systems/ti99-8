@@ -1,0 +1,20 @@
+# Changes
+
+Newest first.
+
+## 25th December 2026
+
+- It follows the reference design : the layout, the shared parts, the menu, settings and documents.
+- **The ROMs aren't built in.** They are files in `/roms/ti99_8` on the SD card (`../roms.md`).
+- **Print Screen, or F12, is the menu**, and it has the cartridges. They were on F10 and F7. Scroll Lock is the debugger, which was F6.
+- The display is 1280 x 720, and the picture 960 x 720. It was 640 x 480.
+- **Connect Four, Hangman and Yahtzee have pictures.** They write to VDP registers above 7, which a TMS9118 takes as the first 8. They were taken as the V9938's own.
+- The VDP has 16K, not 128K, and transparent sprites collide, as on a TMS9118.
+- Sprites are looked at in every frame, even one that isn't drawn.
+- Speeds are in times, not percent. The sound isn't turned off from the menu any more.
+- Options : `-frames` for `-time`, `-sound` for `-wav`, `-ram` for `-load`, which is now a cartridge. `-screenshot` is a PPM. `-cartdir` and `-mute` have gone.
+- `control.py` : `play`, `run`, `menu`, `bench`, `cores` and `roms` are new. `cart` alone takes the cartridge out, which was `eject`, and `cart -f` is `play`, then `boot d`. Its `sound` has gone.
+
+## 19th December 2026
+
+- The first version, with cartridges, disks, speech and the p-System, on the board and the PC.

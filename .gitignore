@@ -30,10 +30,6 @@ managed_components/
 *.map
 *.dis
 #
-#       Assembler kept from compiles to look at (the Action! benchmarks).
-#
-*.asm.temp
-#
 #       Python.
 #
 __pycache__/
@@ -48,9 +44,14 @@ __pycache__/
 .DS_Store
 Thumbs.db
 #
-#       Programs assembled into the runtime's storage (run/hello.sh).
+#       The PC version's SD card.
 #
-source/runtime/storage/*.bin
-rom-source/build/
-machine/apps/ti99_8/bootcart.h
-/ti99_8/
+source/runtime/storage/
+#
+#       TI's ROMs, source, manuals and disks are not free to publish (documents/development/sources.md).
+#
+documents/reference/
+#
+#       The PC version's SD card, with the disks.
+#
+/disks/

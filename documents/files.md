@@ -15,12 +15,12 @@ Every example here was tried in Extended BASIC II (2026-12-19).
 
 A drive's directory is made the first time a file is written to it. Each file is a TIFILES file (a 128 byte header and then the file's sectors as a TI disk holds them), named as on the TI : `DSK1.HELLO` is `ti99_8/dsk1/HELLO`. TIFILES is what Classic99, js99er and most TI tools use, so files can be moved between them and this emulator : copy them into a drive's directory. A name is 1 to 10 characters, and upper case is the TI's habit.
 
-On the board, `build/control` (scripts/control.py, documents/control.md) copies files to and from the SD card over the USB-C port :
+On the board, `source/scripts/control.py` (source/scripts/control.py, documents/components/control.md) copies files to and from the SD card over the USB-C port :
 
 ```
-build/control put HELLO ti99_8/dsk1/HELLO
-build/control get ti99_8/dsk1/HELLO
-build/control ls ti99_8/dsk1
+source/scripts/control.py put HELLO ti99_8/dsk1/HELLO
+source/scripts/control.py get ti99_8/dsk1/HELLO
+source/scripts/control.py ls ti99_8/dsk1
 ```
 
 ## Two ways to name a drive
