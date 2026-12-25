@@ -21,7 +21,7 @@ Everything below is the notes from before, a stage at a time, newest first. File
 ## Next
 
 - The user asked for stages 10-15 (2026-12-18) : all done (2026-12-19). 16 Pascal next.
-- Stage 16 in progress : see ucsd.md's Progress. Done since 43e3ac0 : the Editor by keys (CTRL C, `\cX`), its check, make upload, the GROM libraries question settled. test.py's run() timeout now grows with -time (the 90s Editor check went past 60s). Left : the Turtlegraphics port (ucsd.md : the Python assembler / linker and documents/reference/turtle are done), step 6 (the GROMs as source, parked). Step 1's manuals are done ; the Assembler / Linker manual is not wanted (the user, 2026-12-19). (a directory on the owner's PC) was found missing on 2026-12-19 (the earlier manuals' marked up sources, ocr.py) : only pascal/asm (the Assembler / Linker scans) and tessdata (tesseract's eng.traineddata, the system one is gone) are there now.
+- Stage 16 in progress : see ucsd.md's Progress. Done since 6c7ccfe : the Editor by keys (CTRL C, `\cX`), its check, make upload, the GROM libraries question settled. test.py's run() timeout now grows with -time (the 90s Editor check went past 60s). Left : the Turtlegraphics port (ucsd.md : the Python assembler / linker and documents/reference/turtle are done), step 6 (the GROMs as source, parked). Step 1's manuals are done ; the Assembler / Linker manual is not wanted (the user, 2026-12-19). (a directory on the owner's PC) was found missing on 2026-12-19 (the earlier manuals' marked up sources, ocr.py) : only pascal/asm (the Assembler / Linker scans) and tessdata (tesseract's eng.traineddata, the system one is gone) are there now.
 
 ## Stages 14 and 15 (board, documents : done 2026-12-19)
 
