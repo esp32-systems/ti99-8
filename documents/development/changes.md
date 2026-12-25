@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 25th December 2026 : version 1.0
+
+- **Version 1.0 is released.**
+
 ## 25th December 2026
 
 - It follows the reference design : the layout, the shared parts, the menu, settings and documents.

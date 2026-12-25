@@ -1,5 +1,7 @@
 # AI status
 
+**Version 1.0 is released**, and its own files were tried on Linux, Windows (Wine) and the board, where it keeps to full speed (25th December 2026).
+
 For whoever carries on, on 25th December 2026.
 
 - **It follows the reference design.** It was compared with the version before, byte for byte, with 252 cartridges (`../validation.md`).
