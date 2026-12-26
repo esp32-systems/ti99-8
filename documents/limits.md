@@ -1,7 +1,7 @@
 # Limits
 
 - The cassette, the RS232 and other Hexbus devices, and the Peripheral Expansion Box aren't there.
-- Files on a disk image can't be used from BASIC, only by the p-System (`files.md`).
+- Disk images of more than 1600 sectors, or of tracks and not sectors, can't be used (`files.md`).
 - Some 4A cartridges don't run, as they didn't on the real one : Extended BASIC, Editor/Assembler, and Terminal Emulator II for the most part.
 - The speech has the TMS5220's pitch table, as the TMS5200's isn't known here, and its chirp is a guess.
 - The CPU doesn't wait for the speech chip.

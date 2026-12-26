@@ -220,6 +220,57 @@ def test_storage(r):
         r.check("storage : the catalog (HEXBUS.CA.101)", any(l.startswith("FILES      PROGRAM ") for l in lines) and
               "SEQ        DIS/VAR 80    2" in lines and "END" in lines, text)
 
+XDM99 = os.path.join(ROOT, "documents", "reference", "rom-source", "build", "xdt99", "xdm99.py")
+
+def test_images(r):
+    """Files on a 4A's disk image. xdm99 (of xdt99) makes the disk, and says if it is still good."""
+    if not os.path.exists(XDM99):
+        r.lines.append("SKIP disk images : xdt99 isn't in documents/reference/rom-source")
+        return
+    def xdm(*args):
+        p = subprocess.run([sys.executable, XDM99] + list(args), capture_output=True, text=True, cwd=tmp)
+        return p.stdout + p.stderr
+    with tempfile.TemporaryDirectory() as tmp:
+        os.mkdir(os.path.join(tmp, "ti99_8"))
+        disk = os.path.join(tmp, "ti99_8", "dsk1.dsk")
+        note = os.path.join(tmp, "note.txt")
+        open(note, "w").write("FROM THE PC\nSECOND LINE\n")
+        big = os.path.join(tmp, "big.txt")
+        open(big, "w").write("".join("RECORD {0} OF A LONGER FILE\n".format(i) for i in range(100)))
+        xdm("-X", "SSSD", disk, "-n", "TEST")
+        xdm(disk, "-a", note, "-n", "A/NOTE", "-f", "DIS/VAR80")
+        xdm(disk, "-a", big, "-n", "BIG", "-f", "DIS/VAR80")
+        xdm(disk, "-a", note, "-n", "ZLAST", "-f", "DIS/VAR80")
+        program = ('10 OPEN #1:"DSK1.A/NOTE",INPUT\\n'
+                   '20 INPUT #1:A$::PRINT A$::INPUT #1:A$::PRINT A$::CLOSE #1\\n'
+                   '30 DELETE "DSK1.A/NOTE"\\n'
+                   '40 OPEN #1:"DSK1.OUT",OUTPUT\\n'
+                   '50 FOR I=1 TO 40::PRINT #1:"WRITTEN BY THE TI";I::NEXT I::CLOSE #1\\n'
+                   '60 OPEN #2:"DSK1.REL",RELATIVE,INTERNAL,UPDATE,FIXED 20\\n'
+                   '70 FOR I=0 TO 4::PRINT #2,REC I:I*10::NEXT I\\n'
+                   '80 INPUT #2,REC 3:X::PRINT "REC3";X::CLOSE #2\\n'
+                   'RUN\\n\\p\\p\\p\\p\\p\\p\\p\\pSAVE DSK1.PROG\\n\\p\\p')
+        text = basic(tmp, program, 160)
+        r.check("images : a file from the PC, read", "FROM THE PC" in text and "SECOND LINE" in text, text)
+        r.check("images : a RELATIVE file", "REC3 30" in text, text)
+        info = xdm(disk, "-i")
+        names = [line.split()[0] for line in info.split("\n")[2:] if line.strip()]
+        r.check("images : xdm99 sees the right files", names == ["BIG", "OUT", "PROG", "REL", "ZLAST"], info)
+        r.check("images : xdm99 finds nothing wrong", "rror" not in info and "arning" not in info, info)
+        out = xdm(disk, "-p", "OUT")
+        r.check("images : what the TI wrote", [l.strip() for l in out.split("\n") if l.strip()] ==
+                ["WRITTEN BY THE TI {0}".format(i) for i in range(1, 41)], out[:300])
+        r.check("images : the others aren't changed", xdm(disk, "-p", "BIG").strip() == open(big).read().strip() and
+                "SECOND LINE" in xdm(disk, "-p", "ZLAST"))
+        r.check("images : nothing in a directory", not os.path.exists(os.path.join(tmp, "ti99_8", "dsk1")))
+        text = basic(tmp, "OLD DSK1.PROG\\n\\p\\pLIST 40\\n", 80)
+        r.check("images : OLD", '40 OPEN #1:"DSK1.OUT",OUTPUT' in text, text)
+        text = basic(tmp, '10 ON ERROR 40\\n20 OPEN #1:"HEXBUS.CA.101",INPUT,DISPLAY,FIXED 80\\n'
+                     '30 LINPUT #1:A$::PRINT A$::GOTO 30\\n40 PRINT "END"\\nRUN\\n', 100)
+        lines = [line.strip() for line in text.split("\n")]
+        r.check("images : the catalog", any(l.startswith("PROG       PROGRAM ") for l in lines) and
+                "REL        INT/FIX 20    2" in lines and "END" in lines, text)
+
 def test_speech(r):
     with tempfile.TemporaryDirectory() as tmp:
         s = state(["-type", ' \\p\\pa\\p\\p\\pCALL SAY("HELLO")\\n\\p\\p'
@@ -357,7 +408,7 @@ def test_control(r):
             emulator.wait()
 
 GROUPS = { "cpu":test_cpu, "memory":test_memory, "turtle":test_turtle, "start":test_start, "basic":test_basic,
-           "carts":test_carts, "storage":test_storage, "speech":test_speech, "pascal":test_pascal, "control":test_control }
+           "carts":test_carts, "storage":test_storage, "images":test_images, "speech":test_speech, "pascal":test_pascal, "control":test_control }
 
 def Main():
     parser = argparse.ArgumentParser(description="Tests the TI-99/8 emulator built for the PC.")

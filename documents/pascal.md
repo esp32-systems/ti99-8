@@ -28,7 +28,7 @@ The commands not built in need their program on a disk that is in a drive: SYSTE
 
 ## The disks
 
-The p-System uses disk images, not the DSKn folders that Extended BASIC II uses (documents/files.md). An image is the 4A's 90K disk (360 sectors of 256 bytes, the usual .DSK format), placed on the storage (the SD card) as:
+The p-System uses disk images, not the DSKn folders that Extended BASIC II can use (documents/files.md). An image is the 4A's 90K disk (360 sectors of 256 bytes, the usual .DSK format), placed on the storage (the SD card) as:
 
 | Storage file | Drive | p-System unit |
 | --- | --- | --- |

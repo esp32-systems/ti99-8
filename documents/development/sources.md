@@ -4,7 +4,7 @@ None of these is in the repository. They aren't free to publish, or it isn't kno
 
 | | Used for |
 | --- | --- |
-| TI's TI-99/8 system source, July 1983, from WHTech | How it all works. Assembled, it is the same as the ROMs |
+| TI's TI-99/8 system source, July 1983, from WHTech : the six disks "998Source Disk1-6.DSK". `source/scripts/ti99disk.py` takes the files out of them | How it all works. Assembled, it is the same as the ROMs |
 | TI's specifications and manuals : Armadillo, the Mapper, the I/O ports, XOPs and XMLs, from WHTech | `hardware.md` |
 | The chips' data manuals, the TMS9995's and TMS5220's among them | The CPU, sound, video and speech |
 | TI's p-System manuals and disks for the TI-99/4A, from pascal.hansotten.com | The p-System |

@@ -15,6 +15,10 @@
 //      a TIFILES file (a 128 byte header, then the sectors as the TI disk format has them)
 //      named as on the TI, so files can be swapped with other emulators.
 //
+//      If there is a 4A's disk image, ti99_8/dskN.dsk, with files for BASIC on it, the drive
+//      is that instead (ti8_image.c). A file's path is made the same way, and _ReadFile,
+//      _WriteFile and _DeleteFile see which it is.
+//
 //      The commands (the DSR's, documents/reference/rom-source/rom1/hexbus.asm) : a message has the device,
 //      command, LUN, record number, buffer length and data ; the reply data and a status.
 //
@@ -128,7 +132,8 @@ static bool _Path(int drive,const uint8_t *name,int length,char *path) {
     char leaf[11];
     for (int i = 0;i < length;i++) {
         uint8_t c = name[i];
-        if (c <= ' ' || c >= 0x7F || strchr("/\\:*?\"<>|",c) != NULL) return false;
+        if (c <= ' ' || c >= 0x7F) return false;
+        if (strchr("/\\:*?\"<>|",c) != NULL && !IMGIsThere(drive)) return false;    // (A TI disk can have those.)
         leaf[i] = (char)c;
     }
     leaf[length] = '\0';
@@ -141,6 +146,7 @@ static bool _Path(int drive,const uint8_t *name,int length,char *path) {
 //
 static void _MakeDirectory(int drive) {
     char path[32];
+    if (IMGIsThere(drive)) return;
     FSCreateDirectory("ti99_8");
     snprintf(path,sizeof(path),"ti99_8/dsk%d",drive);
     FSCreateDirectory(path);
@@ -153,9 +159,21 @@ static void _MakeDirectory(int drive) {
 // *******************************************************************************************
 
 //
+//      A path's drive if that is a disk image, else 0. The name on it is after LEAF.
+//
+#define LEAF            (12)                                                        // "ti99_8/dskN/"
+
+static int _ImageDrive(const char *path) {
+    const int drive = path[LEAF - 2] - '0';
+    return IMGIsThere(drive) ? drive : 0;
+}
+
+//
 //      Read a whole file : its bytes (malloc'd) and length, or NULL.
 //
 static uint8_t *_ReadFile(const char *path,int32_t *size) {
+    const int image = _ImageDrive(path);
+    if (image != 0) return IMGRead(image,path + LEAF,size);
     int32_t h = FSOpen((char *)path);
     if (h < 0) return NULL;
     int32_t capacity = 4096,used = 0,n;
@@ -178,11 +196,18 @@ static uint8_t *_ReadFile(const char *path,int32_t *size) {
 //      Write a whole file : false if it could not be.
 //
 static bool _WriteFile(const char *path,const uint8_t *data,int32_t size) {
+    const int image = _ImageDrive(path);
+    if (image != 0) return IMGWrite(image,path + LEAF,data,size);
     if (FSCreate((char *)path) < 0) return false;
     int32_t h = FSOpen((char *)path);
     if (h < 0) return false;
     bool good = FSWrite(h,(void *)data,size) == size;
     return FSClose(h) >= 0 && good;
+}
+
+static bool _DeleteFile(const char *path) {
+    const int image = _ImageDrive(path);
+    return (image != 0) ? IMGDelete(image,path + LEAF) : FSDelete((char *)path) >= 0;
 }
 
 //
@@ -419,7 +444,7 @@ static int _DeleteOpen(const HEXMESSAGE *m) {
     char path[FS_MAXFILENAMESIZE];
     strcpy(path,f->path);
     _Free(f);
-    FSDelete(path);
+    _DeleteFile(path);
     return OK;
 }
 
@@ -433,7 +458,7 @@ static int _Delete(const HEXMESSAGE *m,int drive) {
     bool protect = h != NULL && (h[10] & T_PROTECTED);
     free(data);
     if (protect) return E_PROTECTED;
-    return FSDelete(path) < 0 ? E_DEVICE : OK;
+    return _DeleteFile(path) ? OK : E_DEVICE;
 }
 
 //
@@ -523,17 +548,39 @@ static int _Status(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *length
 }
 
 //
-//      Catalog : record n is file n's line, "NAME       TYPE      SIZE".
+//      A line of the catalog, "NAME       TYPE      SIZE" (h : its TIFILES header or NULL).
+//
+static int _Line(const HEXMESSAGE *m,const char *name,const uint8_t *h,uint8_t *reply,uint16_t *length) {
+    char type[12] = "?",line[64];
+    int sectors = h ? ((h[8] << 8) | h[9]) + 1 : 0;
+    if (h != NULL) {
+        if (h[10] & T_PROGRAM) strcpy(type,"PROGRAM");
+        else snprintf(type,sizeof(type),"%s/%s %d",(h[10] & T_INTERNAL) ? "INT" : "DIS",(h[10] & T_VARIABLE) ? "VAR" : "FIX",h[13]);
+    }
+    snprintf(line,sizeof(line),"%-10.10s %-11s%4d%s",name,type,sectors,(h && (h[10] & T_PROTECTED)) ? " P" : "");
+    int n = (int)strlen(line);
+    if (n > m->bufferLength) n = m->bufferLength;
+    memcpy(reply,line,n);*length = (uint16_t)n;
+    return OK;
+}
+
+//
+//      Catalog : record n is file n's line.
 //
 static int _Catalog(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *length) {
-    char path[32],line[64];
+    char path[32];
+    if (IMGIsThere(drive)) {
+        char name[11];
+        uint8_t header[TIFILES_HEADER];
+        return IMGEntry(drive,m->record,name,header) ? _Line(m,name,header,reply,length) : E_EOF;
+    }
     snprintf(path,sizeof(path),"ti99_8/dsk%d",drive);
     int32_t d = FSOpenDirectory(path);
     if (d < 0) return E_EOF;
     int want = m->record,n = 0;                                                     // (The DSR counts the records.)
     FSOBJECTINFO info;
     int32_t e;
-    bool found = false;
+    int answer = E_EOF;
     while ((e = FSReadDirectory(d,&info)) == 0 || e == FSERR_BADNAME) {
         if (e != 0 || info.isDirectory || info.name[0] == '.') continue;
         if (n++ != want) continue;
@@ -541,24 +588,12 @@ static int _Catalog(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *lengt
         snprintf(file,sizeof(file),"%s/%s",path,info.name);
         int32_t size;
         uint8_t *data = _ReadFile(file,&size);
-        const uint8_t *h = data ? _IsTIFILES(data,size) : NULL;
-        char type[12] = "?";
-        int sectors = h ? ((h[8] << 8) | h[9]) + 1 : 0;
-        if (h != NULL) {
-            if (h[10] & T_PROGRAM) strcpy(type,"PROGRAM");
-            else snprintf(type,sizeof(type),"%s/%s %d",(h[10] & T_INTERNAL) ? "INT" : "DIS",(h[10] & T_VARIABLE) ? "VAR" : "FIX",h[13]);
-        }
+        answer = _Line(m,info.name,data ? _IsTIFILES(data,size) : NULL,reply,length);
         free(data);
-        snprintf(line,sizeof(line),"%-10.10s %-11s%4d%s",info.name,type,sectors,(h && (h[10] & T_PROTECTED)) ? " P" : "");
-        found = true;
         break;
     }
     FSCloseDirectory(d);
-    if (!found) return E_EOF;
-    int n2 = (int)strlen(line);
-    if (n2 > m->bufferLength) n2 = m->bufferLength;
-    memcpy(reply,line,n2);*length = (uint16_t)n2;
-    return OK;
+    return answer;
 }
 
 //

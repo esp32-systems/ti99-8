@@ -11,6 +11,7 @@
 | `basic` | A program typed in and run, and a note's frequency |
 | `carts` | Hunt the Wumpus, Defender and Mini Memory |
 | `storage` | Files and the catalogue |
+| `images` | Files on a 4A's disk image. It needs xdt99, whose `xdm99.py` makes the disk, and checks it afterwards |
 | `speech` | The frames spoken, and how long it is heard |
 | `pascal` | The p-System's Filer, Compiler and Editor |
 | `control` | `control.py`'s commands |

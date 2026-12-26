@@ -2,6 +2,11 @@
 
 Newest first.
 
+## 26th December 2026 : version 1.2
+
+- **A TI-99/4A's disk image can be a drive in BASIC.** Copy it to the storage as `ti99_8/dsk1.dsk`, and its files can be opened, loaded, saved, deleted and listed (`../files.md`). It was only for the p-System.
+- `control.py roms` leaves out directories.
+
 ## 26th December 2026 : version 1.1
 
 - **The board's green LED flashes while something loads.**

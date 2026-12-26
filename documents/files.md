@@ -13,6 +13,8 @@ Every example here was tried in Extended BASIC II (2026-12-19).
 | DSK3 | 103 | `ti99_8/dsk3/` |
 | DSK4 | 104 | `ti99_8/dsk4/` |
 
+A drive can be a TI-99/4A's disk image instead (see below).
+
 A drive's directory is made the first time a file is written to it. Each file is a TIFILES file (a 128 byte header and then the file's sectors as a TI disk holds them), named as on the TI : `DSK1.HELLO` is `ti99_8/dsk1/HELLO`. TIFILES is what Classic99, js99er and most TI tools use, so files can be moved between them and this emulator : copy them into a drive's directory. A name is 1 to 10 characters, and upper case is the TI's habit.
 
 On the board, `source/scripts/control.py` (source/scripts/control.py, documents/components/control.md) copies files to and from the SD card over the USB-C port :
@@ -117,9 +119,18 @@ END
 
 Each line : the name, the type (PROGRAM, or DIS / INT, FIX / VAR and the record length), the size in sectors (with the header's), and P if protected. `HEXBUS.CA.102` - `104` are the other drives.
 
+## Disk images
+
+A TI-99/4A's disk image can be a drive. Copy it to the storage as `ti99_8/dsk1.dsk` (to `dsk4.dsk`), and `DSK1` is that disk : its files can be opened, loaded, saved, deleted and listed, as above. The image is the usual sort, the disk's sectors in order (V9T9), of up to 1600 sectors.
+
+- While the image is there, the drive's directory, `ti99_8/dsk1/`, isn't used. Take the image away, or rename it, to have the directory back.
+- What BASIC saves is written to the image. If there isn't room on it, the disk isn't changed, and there is an I/O error.
+- The p-System's disks are images too, with names in the same places (`pascal.md`). BASIC leaves those alone, and uses the directory.
+- A 4A's program may not run on the 99/8, even though it loads.
+
 ## What is not here
 
 - **The storage's other directories.** Only the four drives' directories can be reached from the TI : a file elsewhere on the SD card must be copied into `ti99_8/dskN/` (control.py, or on the PC a file manager).
-- **Disk images (.DSK).** A 4A disk image's files can't be opened by name. A drive can have a sector image, `ti99_8/dskN.dsk`, read and written a sector at a time : that is for the p-System (the Pascal stage), not for BASIC.
+- **Some disk images.** Those of more than 1600 sectors (400K), and those that are a dump of the tracks (PC99's) and not of the sectors.
 - **Cassette.** The 99/8 has a cassette port ; it is not emulated.
 - **Time.** A real HX5102 took its time ; these drives answer at once.

@@ -13,3 +13,7 @@ On the PC, on 25th December 2026, unless it says otherwise.
 | The ROMs | TI's own source, assembled here, gives the same bytes as the ROMs |
 | The Windows version | Built. Run under Wine |
 | The board | The version before the reference design ran on it, and its sound and speech were heard, on 19th December 2026. This one has only been compiled |
+
+## Files on a 4A's disk image
+
+`python3 source/tests/runtests.py images`, on the PC, 26th December 2026. `xdm99.py` (from xdt99, which isn't ours) makes a 90K disk with three files on it. Extended BASIC II reads one and deletes it, writes a text file and a relative file, saves its program, loads it again, and lists the disk. Then `xdm99.py` finds the right files on the disk, with nothing wrong, and those that weren't touched are unchanged.

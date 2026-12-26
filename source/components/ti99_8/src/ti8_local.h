@@ -186,6 +186,15 @@ void DRVReset(void);
 int DRVMessage(const HEXMESSAGE *m,uint8_t *reply,uint16_t *length);                // The status byte, -1 : not a drive.
 
 //
+//      ti8_image.c : files on a drive's disk image, ti99_8/dskN.dsk, as TIFILES files.
+//
+bool IMGIsThere(int drive);
+uint8_t *IMGRead(int drive,const char *name,int32_t *size);
+bool IMGWrite(int drive,const char *name,const uint8_t *data,int32_t size);
+bool IMGDelete(int drive,const char *name);
+bool IMGEntry(int drive,int n,char *name,uint8_t *header);                          // name : 11, header : 128 bytes.
+
+//
 //      ti8_cartridge.c : .ti8 cartridges (documents/components/cartridge.md).
 //
 void CARTInitialise(void);

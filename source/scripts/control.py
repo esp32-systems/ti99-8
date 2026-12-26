@@ -458,7 +458,7 @@ def Run(link,storage,words,args):
         if not os.path.isdir(source) or not os.listdir(source): raise ControlError("There are none in {0} : see documents/roms.md".format(source))
         for name in ("/roms","/roms/ti99_8"):
             if (name.split("/")[-1],True) not in [ (n,d) for n,d,_ in storage.List(name.rsplit("/",1)[0] or "/") ]: storage.MakeDirectory(name)
-        for name in sorted(os.listdir(source)):
+        for name in sorted(n for n in os.listdir(source) if os.path.isfile(os.path.join(source,n))):
             data = open(os.path.join(source,name),"rb").read()
             storage.WriteAll("/roms/ti99_8/" + name,data,Progress(name,len(data)))
             print("/roms/ti99_8/{0} : {1} bytes".format(name,len(data)))
