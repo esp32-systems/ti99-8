@@ -218,6 +218,15 @@ void T9901ScanKeyboard(void) {
         if (pad->dx > 0) m[14 + j] |= 1 << 9;
         if (pad->dy > 0) m[14 + j] |= 1 << 10;
     }
+    //
+    //      The ROM reads SHIFT, CTRL and FCTN first, and then the other keys. If one of each goes down at once (as the arrows
+    //      do) it could see only the key. So a key that comes with a change to those waits until the next frame.
+    //
+    static uint16_t last[16];
+    const uint16_t shift2 = 1 << 7;                                                 // In column 11
+    const bool isChange = m[0] != last[0] || ((m[11] ^ last[11]) & shift2) != 0;
+    for (int c = 1;c < 14 && isChange;c++) m[c] &= last[c] | ((c == 11) ? shift2 : 0);
+    memcpy(last,m,sizeof(last));
     for (int c = 0;c < 16;c++) matrix[c] = m[c] | forced[c];
 }
 

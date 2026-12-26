@@ -37,7 +37,7 @@ Keys are where they are on a US keyboard. These are different :
 | TI-99/8 | PC |
 | --- | --- |
 | FCTN | Alt, either |
-| ALPHA LOCK | Caps Lock, while it is on |
+| ALPHA LOCK | Caps Lock. The TI's ROM does the locking : each press turns capitals on or off |
 | FCTN E, S, D, X : up, left, right, down | The cursor keys. Backspace is left too |
 | FCTN 9 : BACK | Escape |
 | FCTN 1 : DELETE, FCTN 2 : INSERT | Delete, Insert |
