@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 26th December 2026 : since version 1.0
+## 26th December 2026 : version 1.1
 
 - **The board's green LED flashes while something loads.**
 - **The arrows, Backspace, Escape, Delete, Insert, and Shift with a key, never give the plain letter.** The TI's ROM could see the key before FCTN or SHIFT.
