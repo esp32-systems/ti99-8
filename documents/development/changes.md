@@ -2,6 +2,12 @@
 
 Newest first.
 
+## Not released yet
+
+- **`control.py` is the same in every one of these emulators.** What is only for this one is in `machine.py`, beside it. All the commands are in `documents/control.md`. Some have changed : `cart -` takes the cartridge out, `run` takes its frames in decimal. It can `try` a file from the PC, and `shot` takes PNG or PPM.
+- **The debugger's keys are the same in every one of these emulators.** Up and Down move its memory, and Escape runs it. They are all in `documents/usage.md`.
+- **The debugger's cycles are those since the frame began**, in decimal.
+
 ## 26th December 2026 : version 1.2
 
 - **A TI-99/4A's disk image can be a drive in BASIC.** Copy it to the storage as `ti99_8/dsk1.dsk`, and its files can be opened, loaded, saved, deleted and listed (`../files.md`). It was only for the p-System.

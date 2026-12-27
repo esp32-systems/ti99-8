@@ -75,6 +75,7 @@ The settings and the cartridge are kept in `ti99_8.cfg` (in `/ti99_8` on the boa
 | F8 | One instruction, or all of a BL, BLWP or XOP |
 | F9 | A breakpoint at the top of the disassembly, or none |
 | 0-9 A-F | The disassembly's address ; with Shift or Ctrl, the memory's |
+| Up, Down | The memory, a screenful back or on |
 | Tab | Held, the machine's own picture |
 
 ## The command line
@@ -87,6 +88,10 @@ build/ti99_8 -storage disks -boot a -type 'PRINT 6*7\n'
 
 `-headless`, `-frames`, `-screenshot`, `-state` and `-dump` are for tests.
 
-## From the PC
+## Controlling it from the PC
 
-`source/scripts/control.py` controls the board, or the PC's : `components/control.md`.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
+
+```
+control.py shot   save the display, as shot.png
+```

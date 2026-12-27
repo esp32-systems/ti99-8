@@ -154,6 +154,9 @@ static bool _RunLine(bool draw) {
  * @return     true, as there is always something to run.
  */
 bool TI8RunFrame(bool draw) {
+    #ifdef CPU_DEBUGGER
+    DBGNewFrame();
+    #endif
     const uint64_t start = COMClockMicroseconds();
     PROFILE_START();
     while (!_RunLine(draw) && COMAppRunning()) {}
