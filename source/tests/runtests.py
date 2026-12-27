@@ -352,8 +352,8 @@ def test_control(r):
                 except OSError:
                     time.sleep(0.1)
             control("pause")
-            out = control("ppeek", "01F000", "4")
-            r.check("-ram : in physical RAM at $01F000", "01F000  12 34 56 78" in out, out)
+            out = control("peek", "real", "01F000", "4")
+            r.check("-ram : in physical RAM at $01F000", "1F000  12 34 56 78" in out, out)
             local, back = os.path.join(tmp, "local.bin"), os.path.join(tmp, "back.bin")
             data = bytes(range(256)) * 40                                           # Three WRITEs.
             with open(local, "wb") as f:
@@ -375,11 +375,11 @@ def test_control(r):
             control("pause")
             control("poke", "8300", "AB", "CD")
             r.check("control : poke, peek", "8300  AB CD" in control("peek", "8300", "2"))
-            control("ppoke", "012345", "5A")
-            r.check("control : ppoke, ppeek", "012345  5A" in control("ppeek", "012345", "1"))
+            control("poke", "real", "012345", "5A")
+            r.check("control : poke real, peek real", "12345  5A" in control("peek", "real", "012345", "1"))
             r.check("control : regs", "PC=" in control("regs") and "R15=" in control("regs"))
             control("regs", "r7=1234")
-            r.check("control : a register changed", "R7 =1234" in control("regs"), control("regs"))
+            r.check("control : a register changed", "R7=1234" in control("regs"), control("regs"))
             control("key", "print")
             r.check("menu : Print Screen opens it", "Cartridge" in control("menu"))
             control("key", "esc")
@@ -393,14 +393,14 @@ def test_control(r):
             r.check("control : boot b (the p-System)", "Command:" in control("screen"),
                     control("screen"))
             if carts[0]:
-                control("play", carts[0])
-                r.check("control : play, cart ?", "Defender" in control("cart", "?"))
+                control("try", carts[0])
+                r.check("control : try, cart", "try." in control("cart"))
                 control("resume")
                 control("boot", "d")
                 control("run", "240")
                 r.check("control : the cartridge started", "ONE PLAYER EASY" in control("screen"), control("screen"))
-                control("cart")
-                r.check("control : cart, taken out", "(none)" in control("cart", "?"))
+                control("cart", "-")
+                r.check("control : cart, taken out", "nothing" in control("cart"))
         except subprocess.CalledProcessError as e:
             r.check("control : " + " ".join(e.cmd[4:]), False, e.stdout.decode())
         finally:
