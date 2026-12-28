@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Not released yet
+
+- **Writing one of the video chip's registers moves its memory address too**, as the real one has one place for both.
+
 ## 28th December 2026 : version 1.3
 
 - **Shift-Pause goes to the launcher's menu**, and so does Ctrl-Alt-AltGr with Shift, on a board that has the launcher.

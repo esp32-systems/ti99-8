@@ -14,6 +14,7 @@
 #
 #       cpu         The TMS9995's instructions (components/tms9995/test)
 #       memory      The decoder and mapper (tests/memory)
+#       vdp         The video chip's ports and masks (tests/vdp)
 #       turtle      The p-System's assembler and linker, making TI's Turtlegraphics again
 #       start       ROM0's start up : the map it loads, the top of memory it finds ; the title and the menu
 #       basic       Extended BASIC II running a program typed in, and CALL SOUND's tone
@@ -88,6 +89,9 @@ def test_cpu(r):
 
 def test_memory(r):
     make(r, "memory : decoder and mapper checks", os.path.join(SOURCE, "tests", "memory"))
+
+def test_vdp(r):
+    make(r, "vdp : the video chip's ports and masks", os.path.join(SOURCE, "tests", "vdp"))
 
 def test_turtle(r):
     directory = os.path.join(ROOT, "documents", "reference", "turtle")
@@ -407,8 +411,8 @@ def test_control(r):
             emulator.kill()
             emulator.wait()
 
-GROUPS = { "cpu":test_cpu, "memory":test_memory, "turtle":test_turtle, "start":test_start, "basic":test_basic,
-           "carts":test_carts, "storage":test_storage, "images":test_images, "speech":test_speech, "pascal":test_pascal, "control":test_control }
+GROUPS = { "cpu":test_cpu, "memory":test_memory, "vdp":test_vdp, "turtle":test_turtle, "start":test_start,
+           "basic":test_basic, "carts":test_carts, "storage":test_storage, "images":test_images, "speech":test_speech, "pascal":test_pascal, "control":test_control }
 
 def Main():
     parser = argparse.ArgumentParser(description="Tests the TI-99/8 emulator built for the PC.")

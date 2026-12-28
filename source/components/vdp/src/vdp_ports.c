@@ -157,13 +157,14 @@ void VDPWritePort(int port,uint8_t value) {
             if (!vdp.controlLatched) {                                              // First byte : data or address low.
                 vdp.controlLatch = value;
                 vdp.controlLatched = true;
+                vdp.address = (vdp.address & 0x1FF00) | value;                      // (A TMS9918's address has it at once.)
             } else {
                 vdp.controlLatched = false;
+                vdp.address = ((value & 0x3F) << 8) | vdp.controlLatch;             // and this, even if it is for a register.
                 if (value & 0x80) {                                                 // Register write.
                     const int reg = value & 7;                                      // A TMS9118 has 8, and R#0 has 2 bits :
                     VDPRegisterWritten(reg,reg == 0 ? vdp.controlLatch & 3 : vdp.controlLatch);  // no V9938 modes.
                 } else {                                                            // VRAM address.
-                    vdp.address = ((uint32_t)vdp.reg[14] << 14) | ((value & 0x3F) << 8) | vdp.controlLatch;
                     if ((value & 0x40) == 0) {                                      // Read : fetch the first byte.
                         vdp.readAhead = vdpVRAM[vdp.address];
                         _VDPIncrementAddress();

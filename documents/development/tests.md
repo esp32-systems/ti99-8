@@ -6,6 +6,7 @@
 | --- | --- |
 | `cpu` | 89 programs, against TI's data manual. It needs `asl` |
 | `memory` | The decoder and the mapper |
+| `vdp` | The video chip's address, and its masks |
 | `turtle` | The p-System's assembler and linker make TI's Turtlegraphics again |
 | `start` | The start up, the title, its colours, and the menu |
 | `basic` | A program typed in and run, and a note's frequency |
