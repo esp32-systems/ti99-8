@@ -148,9 +148,9 @@ void DBGDrawScreen(void) {
         _Hex(0,row,a,4,DBG_ADDRESS,DBG_BACKGROUND);
         for (int i = 0;i < 16;i++) {
             const uint8_t b = dbgPeek((uint16_t)(a + i));
-            _Hex(6 + i * 2 + i / 2,row,b,2,DBG_DATA,DBG_BACKGROUND);
+            _Hex(6 + i * 3,row,b,2,DBG_DATA,DBG_BACKGROUND);
             const char ch[2] = { (char)((b >= 0x20 && b < 0x7F) ? b : '.'),'\0' };
-            _Text(49 + i,row,ch,DBG_DATA,DBG_BACKGROUND);
+            _Text(54 + i,row,ch,DBG_DATA,DBG_BACKGROUND);
         }
         a = (a + 16) & 0xFFFF;
     }
