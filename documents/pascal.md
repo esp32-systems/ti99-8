@@ -100,6 +100,39 @@ The compiler writes HELLO.CODE to #4.
 
 Or with the Editor : E, Return (no workfile), I(nsert, type the program, then CTRL C (ETX) to end the insertion. Q(uit, W(rite and a name (`#4:T`) save it as #4:T.TEXT ; E(xit goes back to the command line, and C(omp and X(ecute as above.
 
+## Turtlegraphics
+
+Anders Persson's Turtlegraphics unit for the 4A draws on the bit-map screen from Pascal. As it is on its disk it doesn't run on the 99/8, but a changed one does, called `TURTLE99`. The unit is their work, so neither it nor the changed one is in the repository. How it was changed is in `development/ucsd.md`.
+
+Put the changed unit on DSK1 as TURTLE99.CODE, and a text file USERLIB.TEXT with the one line `#4:TURTLE99`. A program names the unit so:
+
+```
+PROGRAM SQUARE;
+USES (*$U #4:TURTLE99.CODE *) TURTLE99;
+VAR I : INTEGER;
+BEGIN
+  GRAFMODE;
+  PEN_COLOR(RED1);
+  PEN_MODE(SUBSTITUTE);
+  FOR I := 1 TO 4 DO
+  BEGIN
+    MOVE(60);
+    TURN(90)
+  END;
+  READLN;
+  TEXTMODE
+END.
+```
+
+Compile it as any other. To run it, X(ecute needs the library's name too, or it says "Unit TURTLE99 not found" :
+
+```
+Execute what file? #4:SQUARE L=#4:USERLIB
+```
+
+- PEN_MODE's SUBSTITUTE and OVERWRITE use the pen's colour. DRAW, ERASE and REVERSE leave the colours as they are.
+- **Its name can't be TURTLEGRAPHICS** : the 99/8 has a unit of that name built in, with other procedures, and a program would get that one. How to use the built in one from Pascal wasn't looked for.
+
 ## The keys
 
 The p-System reads the 99/8's keyboard ; the PC keys are those of documents/usage.md (Ctrl is CTRL, Alt is FCTN). Its special keys are the 4A's (TI's Editor manual, page 8) :
@@ -125,7 +158,7 @@ In -type and control.py's type, `\cC` presses CTRL C.
 ## What is known not to work, or not tried
 
 - **Drives:** only #4 and #5. DSK3 (#9 on the 4A) is not asked for.
-- **Not tried yet:** the Assembler and Linker (ASM-LNK.DSK); Turtlegraphics; the 4A's other disks (UCSD-UTI, turtle).
+- **Not tried yet:** the Assembler and Linker (ASM-LNK.DSK); the 4A's other disks (UCSD-UTI); Turtlegraphics' HARDCOPY, to a printer.
 - **On the board:** the same as on the PC : HELLO compiled and run there (2026-12-19).
 - **Formatting:** G(o's "Format a new disk" is not tried. A blank image can be made by copying one and clearing its directory with the Filer's Z(ero.
 - **Dates:** files written on EDT-FIL got the date 7-May-84, from the volume's directory, not today's. S(et date shows 13 September 1983 at the start.

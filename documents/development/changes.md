@@ -7,6 +7,7 @@ Newest first.
 - **On the SD card, everything is in `/ti99-8`** : the ROMs in `/ti99-8/system`, which were in `/roms`. It was `/ti99_8` for the rest. Move yours, or it won't find them.
 - **Writing one of the video chip's registers moves its memory address too**, as the real one has one place for both.
 - **The video chip's memory address stays in its 16K in the undefined screen modes too.** An MSX game had a blank screen because of it. Nothing for the TI is known to need it.
+- **Turtlegraphics can be used from Pascal** : how is in `documents/pascal.md`. The emulator hasn't changed for it. The unit isn't in the repository, as it is someone else's.
 
 ## 28th December 2026 : version 1.3
 

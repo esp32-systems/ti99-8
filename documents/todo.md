@@ -1,3 +1,4 @@
 # To do
 
-- **Last of all** : the Turtlegraphics unit for the p-System (`development/ucsd.md`).
+- The p-System's built in TURTLEGRAPHICS unit : what its procedures are, so that a program can use it (`development/ucsd.md`).
+- Turtlegraphics' HARDCOPY, to a printer.
