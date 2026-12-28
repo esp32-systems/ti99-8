@@ -10,12 +10,12 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Devices 101-104 are DSK1-DSK4 : the directories ti99_8/dsk1 - dsk4 on the storage
+//      Devices 101-104 are DSK1-DSK4 : the directories ti99-8/dsk1 - dsk4 on the storage
 //      (made when first written to). Device 100 (DSK.<volume>.<file>) is DSK1. A file is
 //      a TIFILES file (a 128 byte header, then the sectors as the TI disk format has them)
 //      named as on the TI, so files can be swapped with other emulators.
 //
-//      If there is a 4A's disk image, ti99_8/dskN.dsk, with files for BASIC on it, the drive
+//      If there is a 4A's disk image, ti99-8/dskN.dsk, with files for BASIC on it, the drive
 //      is that instead (ti8_image.c). A file's path is made the same way, and _ReadFile,
 //      _WriteFile and _DeleteFile see which it is.
 //
@@ -137,7 +137,7 @@ static bool _Path(int drive,const uint8_t *name,int length,char *path) {
         leaf[i] = (char)c;
     }
     leaf[length] = '\0';
-    snprintf(path,FS_MAXFILENAMESIZE,"ti99_8/dsk%d/%s",drive,leaf);
+    snprintf(path,FS_MAXFILENAMESIZE,"ti99-8/dsk%d/%s",drive,leaf);
     return true;
 }
 
@@ -147,8 +147,8 @@ static bool _Path(int drive,const uint8_t *name,int length,char *path) {
 static void _MakeDirectory(int drive) {
     char path[32];
     if (IMGIsThere(drive)) return;
-    FSCreateDirectory("ti99_8");
-    snprintf(path,sizeof(path),"ti99_8/dsk%d",drive);
+    FSCreateDirectory("ti99-8");
+    snprintf(path,sizeof(path),"ti99-8/dsk%d",drive);
     FSCreateDirectory(path);
 }
 
@@ -161,7 +161,7 @@ static void _MakeDirectory(int drive) {
 //
 //      A path's drive if that is a disk image, else 0. The name on it is after LEAF.
 //
-#define LEAF            (12)                                                        // "ti99_8/dskN/"
+#define LEAF            (12)                                                        // "ti99-8/dskN/"
 
 static int _ImageDrive(const char *path) {
     const int drive = path[LEAF - 2] - '0';
@@ -574,7 +574,7 @@ static int _Catalog(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *lengt
         uint8_t header[TIFILES_HEADER];
         return IMGEntry(drive,m->record,name,header) ? _Line(m,name,header,reply,length) : E_EOF;
     }
-    snprintf(path,sizeof(path),"ti99_8/dsk%d",drive);
+    snprintf(path,sizeof(path),"ti99-8/dsk%d",drive);
     int32_t d = FSOpenDirectory(path);
     if (d < 0) return E_EOF;
     int want = m->record,n = 0;                                                     // (The DSR counts the records.)
@@ -597,11 +597,11 @@ static int _Catalog(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *lengt
 }
 
 //
-//      Sectors of the drive's disk image (ti99_8/dskN.dsk) : $12 reads, $13 writes.
+//      Sectors of the drive's disk image (ti99-8/dskN.dsk) : $12 reads, $13 writes.
 //
 static int _Sectors(const HEXMESSAGE *m,int drive,bool write,uint8_t *reply,uint16_t *length) {
     char path[32];
-    snprintf(path,sizeof(path),"ti99_8/dsk%d.dsk",drive);
+    snprintf(path,sizeof(path),"ti99-8/dsk%d.dsk",drive);
     uint32_t sector = m->record,count = 1;
     const uint8_t *data = m->data;
     if (m->dataLength >= 4 && !(write && m->dataLength == SECTOR)) {               // The sector and count given.

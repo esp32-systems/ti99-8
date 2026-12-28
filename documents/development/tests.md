@@ -17,6 +17,6 @@
 | `pascal` | The p-System's Filer, Compiler and Editor |
 | `control` | `control.py`'s commands |
 
-Those needing things that aren't in the repository say SKIP if they aren't there : the cartridges are in `build/cartridges`, and the disks in `documents/reference`. The ROMs must be in `build/roms/ti99_8`.
+Those needing things that aren't in the repository say SKIP if they aren't there : the cartridges are in `build/cartridges`, and the disks in `documents/reference`. The ROMs must be in `build/roms/ti99-8`.
 
 `source/tests/testdisplay` tries the display on its own, by eye.

@@ -2,7 +2,7 @@
 // *******************************************************************************************
 //
 //      Name :      ti8_image.c
-//      Purpose :   The files on a 4A's disk image, ti99_8/dskN.dsk on the storage.
+//      Purpose :   The files on a 4A's disk image, ti99-8/dskN.dsk on the storage.
 //      Date :      26th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 //
@@ -76,7 +76,7 @@ static int _FreeFrom(int s) {
  */
 static int32_t _OpenImage(int drive) {
     char path[32];
-    snprintf(path,sizeof(path),"ti99_8/dsk%d.dsk",drive);
+    snprintf(path,sizeof(path),"ti99-8/dsk%d.dsk",drive);
     int32_t h = FSOpen(path);
     if (h < 0) return -1;
     sectors = 2;

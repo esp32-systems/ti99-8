@@ -13,13 +13,13 @@
 #       python3 getroms.py <directory or .zip> [...]
 #
 #       They are looked for in what you have, and in zip files, by their SHA-1s, whatever they are called. They are put
-#       in build/roms/ti99_8 with their right names, where the PC's emulator looks as well as in /roms/ti99_8 on its
+#       in build/roms/ti99-8 with their right names, where the PC's emulator looks as well as in /roms/ti99-8 on its
 #       storage. "control.py roms" sends them from there to the SD card. Nothing is downloaded : they are Texas
 #       Instruments'. See documents/roms.md.
 #
 import hashlib,os,sys,zipfile
 
-TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/ti99_8")
+TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/ti99-8")
 ROMS = [                                                                       # Name, size, SHA-1
     ("rom0.u4",8192,"13190c5e834baa9c0a70066b566cfcef438ed88a"),
     ("rom1.u25",32768,"42c6aed44802cfabdd26b565d6e5ddfcd689f11e"),

@@ -32,8 +32,8 @@ The p-System uses disk images, not the DSKn folders that Extended BASIC II can u
 
 | Storage file | Drive | p-System unit |
 | --- | --- | --- |
-| `ti99_8/dsk1.dsk` | DSK1 | #4 |
-| `ti99_8/dsk2.dsk` | DSK2 | #5 |
+| `ti99-8/dsk1.dsk` | DSK1 | #4 |
+| `ti99-8/dsk2.dsk` | DSK2 | #5 |
 
 The p-System reads and writes them a sector at a time through the Hexbus (drive.c, commands $12 and $13). It asks only for the first two drives. A volume can be named by its unit (`#4:`) or by its name (`EDT/FLR:`).
 

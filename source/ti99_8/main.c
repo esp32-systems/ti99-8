@@ -11,7 +11,7 @@
 //
 //      Starts at its title screen, with no cartridge needed. It runs in real time, 60 frames a second (or 50). Scroll
 //      Lock stops it, in the debugger (the runtime's -debug starts it stopped), and Print Screen opens the menu. Its
-//      ROMs are read from /roms/ti99_8 on the storage first.
+//      ROMs are read from /roms/ti99-8 on the storage first.
 //
 //      In the runtime, these options can be given too (help.txt) :
 //
@@ -88,7 +88,7 @@ static bool _SavePicture(void) {
  */
 static bool _LoadROMs(void) {
     CTLSetWaiting(true);
-    if (!ROMLoad("ti99_8",TI8GetROMFiles(),CTLUpdate)) return false;
+    if (!ROMLoad("ti99-8",TI8GetROMFiles(),CTLUpdate)) return false;
     CTLSetWaiting(false);
     return TI8JoinROMs();
 }

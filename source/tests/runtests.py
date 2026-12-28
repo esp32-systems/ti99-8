@@ -25,7 +25,7 @@
 #       control     control.py, with the emulator on the PC
 #
 #       The screen is read as text (-state's ROWnn), and its colours from -screenshot. It runs as fast as it can,
-#       for a number of frames, so the results are the same each time. It needs the ROMs, in build/roms/ti99_8.
+#       for a number of frames, so the results are the same each time. It needs the ROMs, in build/roms/ti99-8.
 #
 # *******************************************************************************************
 
@@ -205,9 +205,9 @@ def test_storage(r):
         r.check("storage : a DISPLAY VARIABLE file written and read", "LINE 1\nLINE 2\nLINE 3" in
               "\n".join(line.strip() for line in text.split("\n")), text)
         r.check("storage : a RELATIVE INTERNAL FIXED file", "REC3 30" in text, text)
-        dsk1, dsk2 = os.path.join(tmp, "ti99_8", "dsk1"), os.path.join(tmp, "ti99_8", "dsk2")
+        dsk1, dsk2 = os.path.join(tmp, "ti99-8", "dsk1"), os.path.join(tmp, "ti99-8", "dsk2")
         files = sorted(os.listdir(dsk1)) if os.path.isdir(dsk1) else []
-        r.check("storage : DSK1 is ti99_8/dsk1, DELETE", files == ["FILES", "SEQ"], str(files))
+        r.check("storage : DSK1 is ti99-8/dsk1, DELETE", files == ["FILES", "SEQ"], str(files))
         header = open(os.path.join(dsk1, "FILES"), "rb").read(16) if "FILES" in files else b""
         r.check("storage : SAVE makes a TIFILES PROGRAM file", header[:8] == b"\x07TIFILES" and header[10] & 1 == 1,
               header.hex())
@@ -235,8 +235,8 @@ def test_images(r):
         p = subprocess.run([sys.executable, XDM99] + list(args), capture_output=True, text=True, cwd=tmp)
         return p.stdout + p.stderr
     with tempfile.TemporaryDirectory() as tmp:
-        os.mkdir(os.path.join(tmp, "ti99_8"))
-        disk = os.path.join(tmp, "ti99_8", "dsk1.dsk")
+        os.mkdir(os.path.join(tmp, "ti99-8"))
+        disk = os.path.join(tmp, "ti99-8", "dsk1.dsk")
         note = os.path.join(tmp, "note.txt")
         open(note, "w").write("FROM THE PC\nSECOND LINE\n")
         big = os.path.join(tmp, "big.txt")
@@ -266,7 +266,7 @@ def test_images(r):
                 ["WRITTEN BY THE TI {0}".format(i) for i in range(1, 41)], out[:300])
         r.check("images : the others aren't changed", xdm(disk, "-p", "BIG").strip() == open(big).read().strip() and
                 "SECOND LINE" in xdm(disk, "-p", "ZLAST"))
-        r.check("images : nothing in a directory", not os.path.exists(os.path.join(tmp, "ti99_8", "dsk1")))
+        r.check("images : nothing in a directory", not os.path.exists(os.path.join(tmp, "ti99-8", "dsk1")))
         text = basic(tmp, "OLD DSK1.PROG\\n\\p\\pLIST 40\\n", 80)
         r.check("images : OLD", '40 OPEN #1:"DSK1.OUT",OUTPUT' in text, text)
         text = basic(tmp, '10 ON ERROR 40\\n20 OPEN #1:"HEXBUS.CA.101",INPUT,DISPLAY,FIXED 80\\n'
@@ -305,8 +305,8 @@ def test_pascal(r):
         r.lines.append("SKIP p-System : the 4A's disks aren't in documents/reference/ucsd pascal")
         return
     with tempfile.TemporaryDirectory() as tmp:
-        os.makedirs(os.path.join(tmp, "ti99_8"))
-        dsk1, dsk2 = os.path.join(tmp, "ti99_8", "dsk1.dsk"), os.path.join(tmp, "ti99_8", "dsk2.dsk")
+        os.makedirs(os.path.join(tmp, "ti99-8"))
+        dsk1, dsk2 = os.path.join(tmp, "ti99-8", "dsk1.dsk"), os.path.join(tmp, "ti99-8", "dsk2.dsk")
         open(dsk1, "wb").write(open(os.path.join(PASCAL, "EDT-FIL.DSK"), "rb").read())
         open(dsk2, "wb").write(open(os.path.join(PASCAL, "COMPILER.DSK"), "rb").read())
         source = os.path.join(tmp, "hello.txt")
@@ -420,7 +420,7 @@ def Main():
     parser.add_argument("group", nargs="*", help=" ".join(GROUPS))
     args = parser.parse_args()
     if not os.path.isdir(os.path.join(ROMS, "ti99_8")):
-        print("The ROMs aren't in build/roms/ti99_8 : see documents/roms.md")
+        print("The ROMs aren't in build/roms/ti99-8 : see documents/roms.md")
         return 1
     failures = 0
     with ThreadPoolExecutor(args.j) as pool:

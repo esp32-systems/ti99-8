@@ -24,7 +24,7 @@
 #ifdef RUNTIME
 #define FILE_NAME       "/ti99_8.cfg"
 #else
-#define FILE_NAME       "/ti99_8/ti99_8.cfg"                                            // The rest of the card is for other things.
+#define FILE_NAME       "/ti99-8/ti99_8.cfg"                                            // The rest of the card is for other things.
 #endif
 #define FILE_SIZE       (512)                                                       // The most that is read
 
@@ -77,7 +77,7 @@ bool SETSave(void) {
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());
     if (TI8GetCartridge() != NULL) size += snprintf(data + size,sizeof(data) - size,"cart %s\n",TI8GetCartridge());
     #ifndef RUNTIME
-    if (STGIsAvailable()) FSCreateDirectory("/ti99_8");
+    if (STGIsAvailable()) FSCreateDirectory("/ti99-8");
     #endif
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_WRITE | FSMODE_CREATE) : -1;
     if (h < 0) return false;

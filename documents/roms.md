@@ -4,11 +4,11 @@ The TI-99/8 needs its own 27 ROM files. They aren't in the repository, or built 
 
 ## Where they go
 
-**`/roms/ti99_8/` on the SD card**. Make the two directories, and put them there.
+**`/roms/ti99-8/` on the SD card**. Make the two directories, and put them there.
 
 - If any are missing, the display lists them, and it starts by itself when they are all there.
 - Or send them from the PC to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/ti99_8/` in that. If it isn't there, `build/roms/ti99_8/`, beside the program, is looked in. That is where `getroms.py` puts them.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/ti99-8/` in that. If it isn't there, `build/roms/ti99-8/`, beside the program, is looked in. That is where `getroms.py` puts them.
 
 ## Which
 
@@ -50,7 +50,7 @@ They are those of MAME's `ti99_8` set, with its names.
 python3 source/scripts/getroms.py <directory or .zip> ...
 ```
 
-It finds them in what you have, by their SHA-1s, whatever they are called, and puts them in `build/roms/ti99_8` with the right names.
+It finds them in what you have, by their SHA-1s, whatever they are called, and puts them in `build/roms/ti99-8` with the right names.
 
 ## May they be published?
 

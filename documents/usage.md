@@ -48,7 +48,7 @@ Gamepads are joysticks 1 and 2, in the order they are plugged in. Any of the fou
 
 ## Cartridges
 
-They are `.ti8` files (`components/cartridge.md`), in `/ti99_8` on the SD card, in any folders you like. `source/scripts/convertcarts.py` makes them from dumps of TI-99/4A cartridges, and `groupcarts.py` puts them in folders by letter.
+They are `.ti8` files (`components/cartridge.md`), in `/ti99-8` on the SD card, in any folders you like. `source/scripts/convertcarts.py` makes them from dumps of TI-99/4A cartridges, and `groupcarts.py` puts them in folders by letter.
 
 ## The menu
 
@@ -62,7 +62,7 @@ The machine stops while it is open. Up and down move, Return chooses, and left a
 | Expansion RAM | 128K, or none. Changing it restarts |
 | Speed | Normal, 2, 4 or 8 times, or turbo |
 
-The settings and the cartridge are kept in `ti99_8.cfg` (in `/ti99_8` on the board's SD card).
+The settings and the cartridge are kept in `ti99_8.cfg` (in `/ti99-8` on the board's SD card).
 
 ## The debugger
 
