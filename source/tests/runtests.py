@@ -48,8 +48,9 @@ class Results:
 
 def storage(directory):
     """Make a directory the storage : it has the ROMs."""
-    if not os.path.exists(os.path.join(directory, "roms")):
-        os.symlink(ROMS, os.path.join(directory, "roms"))
+    if not os.path.exists(os.path.join(directory, "ti99-8", "system")):
+        os.makedirs(os.path.join(directory, "ti99-8"), exist_ok=True)
+        os.symlink(os.path.join(ROMS, "ti99-8"), os.path.join(directory, "ti99-8", "system"))
     return directory
 
 def state(args, seconds=0.3, where=None, screenshot=None, sound=None):
@@ -235,7 +236,7 @@ def test_images(r):
         p = subprocess.run([sys.executable, XDM99] + list(args), capture_output=True, text=True, cwd=tmp)
         return p.stdout + p.stderr
     with tempfile.TemporaryDirectory() as tmp:
-        os.mkdir(os.path.join(tmp, "ti99-8"))
+        os.makedirs(os.path.join(tmp, "ti99-8"), exist_ok=True)
         disk = os.path.join(tmp, "ti99-8", "dsk1.dsk")
         note = os.path.join(tmp, "note.txt")
         open(note, "w").write("FROM THE PC\nSECOND LINE\n")
@@ -305,7 +306,7 @@ def test_pascal(r):
         r.lines.append("SKIP p-System : the 4A's disks aren't in documents/reference/ucsd pascal")
         return
     with tempfile.TemporaryDirectory() as tmp:
-        os.makedirs(os.path.join(tmp, "ti99-8"))
+        os.makedirs(os.path.join(tmp, "ti99-8"), exist_ok=True)
         dsk1, dsk2 = os.path.join(tmp, "ti99-8", "dsk1.dsk"), os.path.join(tmp, "ti99-8", "dsk2.dsk")
         open(dsk1, "wb").write(open(os.path.join(PASCAL, "EDT-FIL.DSK"), "rb").read())
         open(dsk2, "wb").write(open(os.path.join(PASCAL, "COMPILER.DSK"), "rb").read())
@@ -419,7 +420,7 @@ def Main():
     parser.add_argument("-j", type=int, default=4, help="groups at once")
     parser.add_argument("group", nargs="*", help=" ".join(GROUPS))
     args = parser.parse_args()
-    if not os.path.isdir(os.path.join(ROMS, "ti99_8")):
+    if not os.path.isdir(os.path.join(ROMS, "ti99-8")):
         print("The ROMs aren't in build/roms/ti99-8 : see documents/roms.md")
         return 1
     failures = 0

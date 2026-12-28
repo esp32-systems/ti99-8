@@ -4,7 +4,7 @@ The TI-99/8 needs its own 27 ROM files. They aren't in the repository, or built 
 
 ## Where they go
 
-**`/roms/ti99-8/` on the SD card**. Make the two directories, and put them there.
+**`/ti99-8/system/` on the SD card**. Make the two directories, and put them there.
 
 - If any are missing, the display lists them, and it starts by itself when they are all there.
 - Or send them from the PC to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.

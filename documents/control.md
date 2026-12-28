@@ -25,7 +25,7 @@ Numbers are in hex (`$` or `0x` may go before them, `#` for decimal), but counts
 | `mv <old> <new>` | rename a file |
 | `mkdir <dir>` | make a directory |
 | `putall <local dir> [dir]` | copy a directory, and those in it, skipping files there already at the same size |
-| `roms [local dir]` | put the ROMs in /roms/ti99-8 (from build/roms/ti99-8) |
+| `roms [local dir]` | put the ROMs in /ti99-8/system (from build/roms/ti99-8) |
 
 ## Disks, tapes and cartridges
 

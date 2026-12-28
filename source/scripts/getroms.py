@@ -13,7 +13,7 @@
 #       python3 getroms.py <directory or .zip> [...]
 #
 #       They are looked for in what you have, and in zip files, by their SHA-1s, whatever they are called. They are put
-#       in build/roms/ti99-8 with their right names, where the PC's emulator looks as well as in /roms/ti99-8 on its
+#       in build/roms/ti99-8 with their right names, where the PC's emulator looks as well as in /ti99-8/system on its
 #       storage. "control.py roms" sends them from there to the SD card. Nothing is downloaded : they are Texas
 #       Instruments'. See documents/roms.md.
 #

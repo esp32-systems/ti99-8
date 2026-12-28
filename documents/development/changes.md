@@ -4,7 +4,7 @@ Newest first.
 
 ## Not released yet
 
-- **Its directories on the SD card have the same name as the project** : `/ti99_8` is now `/ti99-8`, and `/roms/ti99_8` is `/roms/ti99-8`. Rename yours, or it won't find your files.
+- **On the SD card, everything is in `/ti99-8`** : the ROMs in `/ti99-8/system`, which were in `/roms`. It was `/ti99_8` for the rest. Move yours, or it won't find them.
 - **Writing one of the video chip's registers moves its memory address too**, as the real one has one place for both.
 
 ## 28th December 2026 : version 1.3
