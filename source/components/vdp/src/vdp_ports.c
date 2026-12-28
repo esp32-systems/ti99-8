@@ -63,11 +63,11 @@ VDPSCREENMODE KEEPINRAM(VDPGetScreenMode)(void) {
 
 /**
  * @return     true in the modes where the VRAM address is 14 bits plus R#14, without carry
- *             into R#14 (the TMS9918 modes).
+ *             into R#14 : those with neither M4 nor M5. They are the TMS9918's, and also its
+ *             undefined ones, with two of M1 to M3.
  */
 static bool _VDPIs16kMode(void) {
-    VDPSCREENMODE m = VDPGetScreenMode();
-    return m == VM_TEXT1 || m == VM_GRAPHIC1 || m == VM_GRAPHIC2 || m == VM_MULTICOLOUR;
+    return (VDPGetScreenMode() & 0x18) == 0;
 }
 
 /**
