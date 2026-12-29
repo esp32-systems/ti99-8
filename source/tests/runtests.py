@@ -48,9 +48,9 @@ class Results:
 
 def storage(directory):
     """Make a directory the storage : it has the ROMs."""
-    if not os.path.exists(os.path.join(directory, "ti99-8", "system")):
-        os.makedirs(os.path.join(directory, "ti99-8"), exist_ok=True)
-        os.symlink(os.path.join(ROMS, "ti99-8"), os.path.join(directory, "ti99-8", "system"))
+    if not os.path.exists(os.path.join(directory, "systems","roms","ti99-8")):
+        os.makedirs(os.path.join(directory, "systems","roms"), exist_ok=True)
+        os.symlink(os.path.join(ROMS, "ti99-8"), os.path.join(directory, "systems","roms","ti99-8"))
     return directory
 
 def state(args, seconds=0.3, where=None, screenshot=None, sound=None):

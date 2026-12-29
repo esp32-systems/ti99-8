@@ -56,7 +56,7 @@ Espressif, who make the board's processor, have a web page called esptool-js tha
 
 ### Adding the ROMs
 
-Put the board's SD card in your PC. Create a folder on it called `ti99-8`, and inside that a folder called `system`. Copy the ROM files into the `system` folder, then put the card back in the board and restart it.
+Put the board's SD card in your PC. Create a folder on it called `systems`, inside that one called `roms`, and inside that one called `ti99-8`. Copy the ROM files into the `ti99-8` folder, then put the card back in the board and restart it.
 
 If a ROM is missing, the screen tells you which one.
 

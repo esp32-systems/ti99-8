@@ -2,17 +2,15 @@
 
 Newest first.
 
-## Since version 1.4
+## 29th December 2026 : version 1.4
 
+- **On the SD card, the ROMs go in `/systems/roms/ti99-8`**, which were in `/roms`. **Everything else is in `/ti99-8`**, which was `/ti99_8`. Move yours, or it won't find them.
 - **`convertcarts.py` makes five cartridges properly** : Demon Attack, Hopper, Sneggit, Computer Math Games I and Early Logo Learning Fun. Their dumps have a ROM named as a GROM, or a GROM as a ROM. Make them again : it is in `documents/components/cartridge.md`.
 - **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
-
-## 28th December 2026 : version 1.4
-
-- **On the SD card, everything is in `/ti99-8`** : the ROMs in `/ti99-8/system`, which were in `/roms`. It was `/ti99_8` for the rest. Move yours, or it won't find them.
 - **Writing one of the video chip's registers moves its memory address too**, as the real one has one place for both.
 - **The video chip's memory address stays in its 16K in the undefined screen modes too.** An MSX game had a blank screen because of it. Nothing for the TI is known to need it.
 - **Turtlegraphics can be used from Pascal** : how is in `documents/pascal.md`. The emulator hasn't changed for it. The unit isn't in the repository, as it is someone else's.
+- **The lists of files show everything.** What can't be used here is grey, after the rest.
 
 ## 28th December 2026 : version 1.3
 
