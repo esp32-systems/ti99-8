@@ -34,4 +34,4 @@ The GROMs are on the system library ($9800 / $F830), as the 4A's cartridge GROMs
 
     python3 source/scripts/convertcarts.py <directory of zips> <output directory>
 
-The zips' files : .g GROMs from GROM 3 (8K a GROM, the last perhaps short), .c the ROM's first bank, .d its second, .bin (the largest over 8K the GROMs, then the 8K ones the first and second banks). A cartridge in parts ("Part 1 of 2", "File 1 of 2") is put together from all its zips. Mini Memory (its name) gets the RAM flag.
+The zips' files : .g GROMs from GROM 3 (8K a GROM, the last perhaps short), .c the ROM's first bank, .d its second, .bin (the largest over 8K the GROMs, or an 8K one that is a GROM : its last 2K is the OR of the two before ; then the 8K ones the first and second banks). An 8K .g after the GROMs, that isn't one, is the ROM (Demon Attack). A cartridge in parts ("Part 1 of 2", "File 1 of 2") is put together from all its zips. Mini Memory (its name) gets the RAM flag.

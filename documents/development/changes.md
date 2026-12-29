@@ -2,6 +2,10 @@
 
 Newest first.
 
+## Since version 1.4
+
+- **`convertcarts.py` makes five cartridges properly** : Demon Attack, Hopper, Sneggit, Computer Math Games I and Early Logo Learning Fun. Their dumps have a ROM named as a GROM, or a GROM as a ROM. Make them again : it is in `documents/components/cartridge.md`.
+
 ## 28th December 2026 : version 1.4
 
 - **On the SD card, everything is in `/ti99-8`** : the ROMs in `/ti99-8/system`, which were in `/roms`. It was `/ti99_8` for the rest. Move yours, or it won't find them.

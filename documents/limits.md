@@ -7,7 +7,8 @@
 - The CPU doesn't wait for the speech chip.
 - What a program does to the VDP is seen from the next line, not in the middle of one.
 - Mini Memory's RAM lasts through a reset, but isn't saved when the emulator closes.
+- A cartridge's path on the storage can't be longer than 128 characters. It says so.
 
 ## Cartridges
 
-The TI-99/8 was a prototype, and not all of the TI-99/4's cartridges work with it (the owner, 25th December 2026). Typo II goes back to its title, or shows rubbish.
+The TI-99/8 was a prototype, and not all of the TI-99/4's cartridges work with it (the owner, 25th December 2026). School Mailer and Course Manager show their titles and then nothing, and do the same in MAME's TI-99/8. Typo II goes back to its title, or shows rubbish.

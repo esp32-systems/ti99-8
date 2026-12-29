@@ -44,12 +44,19 @@ def grom_blocks(data):
             blocks.append((3 + n, slot))
     return blocks
 
+def is_grom(data):
+    """Is an 8K file a real GROM ? The last 2K of one read as the OR of the two before (some files are all named .bin)."""
+    ored = bytes(a | b for a, b in zip(data[4096:6144], data[2048:4096]))
+    return len(data) == GROM_SLOT and data[0] == 0xAA and data[6144:] == ored
+
 def convert(name, members, out_dir, verbose):
     """members : (file name, bytes) of one cartridge. Writes the .ti8 ; returns its title."""
     grom, banks, bins = None, {}, []
     for file, data in members:
         ext = file.rsplit(".", 1)[-1].lower()
-        if ext == "g":
+        if ext == "g" and grom is not None and len(data) == ROM_BANK and not is_grom(data):
+            banks[0] = data                                                         # A second part that is its ROM (Demon Attack).
+        elif ext == "g":
             grom = data
         elif ext == "c":
             banks[0] = data
@@ -58,7 +65,7 @@ def convert(name, members, out_dir, verbose):
         elif ext == "bin":
             bins.append((file, data))
     for file, data in sorted(bins):                                                 # .bin : by size, in file order.
-        if len(data) > ROM_BANK and grom is None:
+        if (len(data) > ROM_BANK or is_grom(data)) and grom is None:
             grom = data
         elif 0 not in banks:
             banks[0] = data
