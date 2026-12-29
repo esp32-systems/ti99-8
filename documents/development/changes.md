@@ -5,6 +5,7 @@ Newest first.
 ## Since version 1.4
 
 - **`convertcarts.py` makes five cartridges properly** : Demon Attack, Hopper, Sneggit, Computer Math Games I and Early Logo Learning Fun. Their dumps have a ROM named as a GROM, or a GROM as a ROM. Make them again : it is in `documents/components/cartridge.md`.
+- **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
 
 ## 28th December 2026 : version 1.4
 

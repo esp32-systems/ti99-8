@@ -21,6 +21,9 @@
 #include "input.h"
 #include "menu.h"
 #include "usb_keycodes.h"
+#ifdef CPU_DEBUGGER
+#include "cpu_debugger.h"
+#endif
 
 #define ANY_CTRL        (0x11)                                                      // Modifiers' bits
 
@@ -33,10 +36,13 @@ static void _KeyHandler(uint8_t code,uint8_t modifiers,bool isDown) {
     const bool ctrl = (modifiers & ANY_CTRL) != 0;
     if (!isDown) return;
     #ifdef CPU_DEBUGGER
-    if (DBGIsStopped()) return;                                                     // They are the debugger's.
+    if (DBGIsStopped()) { DBGKeyPressed(code);return; }                             // They are the debugger's.
     #endif
     if (ctrl && code == KEY_F12) { turboWanted = true;return; }
     if (MENKey(code)) return;
+    #ifdef CPU_DEBUGGER
+    DBGKeyPressed(code);
+    #endif
     if (ctrl && code == KEY_ESC) resetWanted = true;
 }
 
