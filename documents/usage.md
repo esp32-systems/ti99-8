@@ -25,7 +25,7 @@ It starts at the TI-99/8's title. Any key gives its menu : TI Extended BASIC II,
 
 | Key | Does |
 | --- | --- |
-| Print Screen, or F12 | The menu |
+| Print Screen | The menu |
 | Scroll Lock | The debugger |
 | Ctrl-Escape | Turn it off and on |
 | Ctrl-F12 | As fast as it will go, on or off |
