@@ -200,8 +200,8 @@ static void _Browse(void) {
     if (entries == NULL) entries = malloc(sizeof(ENTRY) * MAX_ENTRIES);
     if (entries == NULL) { _Say("There is no memory for it");return; }
     browsing = true;
-    const int32_t h = strcmp(directory,"/") == 0 ? FSOpenDirectory("/ti99-8") : -1; // (Where they are, if it is there)
-    if (h >= 0) { FSCloseDirectory(h);strcpy(directory,"/ti99-8"); }
+    const int32_t h = strcmp(directory,"/") == 0 ? FSOpenDirectory("/software/ti99-8") : -1; // (Where they are, if it is there)
+    if (h >= 0) { FSCloseDirectory(h);strcpy(directory,"/software/ti99-8"); }
     _ReadDirectory();
 }
 

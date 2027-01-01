@@ -137,7 +137,7 @@ static bool _Path(int drive,const uint8_t *name,int length,char *path) {
         leaf[i] = (char)c;
     }
     leaf[length] = '\0';
-    snprintf(path,FS_MAXFILENAMESIZE,"ti99-8/dsk%d/%s",drive,leaf);
+    snprintf(path,FS_MAXFILENAMESIZE,"software/ti99-8/dsk%d/%s",drive,leaf);
     return true;
 }
 
@@ -147,8 +147,8 @@ static bool _Path(int drive,const uint8_t *name,int length,char *path) {
 static void _MakeDirectory(int drive) {
     char path[32];
     if (IMGIsThere(drive)) return;
-    FSCreateDirectory("ti99-8");
-    snprintf(path,sizeof(path),"ti99-8/dsk%d",drive);
+    FSCreateDirectory("software");FSCreateDirectory("software/ti99-8");
+    snprintf(path,sizeof(path),"software/ti99-8/dsk%d",drive);
     FSCreateDirectory(path);
 }
 
@@ -161,7 +161,7 @@ static void _MakeDirectory(int drive) {
 //
 //      A path's drive if that is a disk image, else 0. The name on it is after LEAF.
 //
-#define LEAF            (12)                                                        // "ti99-8/dskN/"
+#define LEAF            (21)                                                        // "software/ti99-8/dskN/"
 
 static int _ImageDrive(const char *path) {
     const int drive = path[LEAF - 2] - '0';
@@ -574,7 +574,7 @@ static int _Catalog(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *lengt
         uint8_t header[TIFILES_HEADER];
         return IMGEntry(drive,m->record,name,header) ? _Line(m,name,header,reply,length) : E_EOF;
     }
-    snprintf(path,sizeof(path),"ti99-8/dsk%d",drive);
+    snprintf(path,sizeof(path),"software/ti99-8/dsk%d",drive);
     int32_t d = FSOpenDirectory(path);
     if (d < 0) return E_EOF;
     int want = m->record,n = 0;                                                     // (The DSR counts the records.)
@@ -601,7 +601,7 @@ static int _Catalog(const HEXMESSAGE *m,int drive,uint8_t *reply,uint16_t *lengt
 //
 static int _Sectors(const HEXMESSAGE *m,int drive,bool write,uint8_t *reply,uint16_t *length) {
     char path[32];
-    snprintf(path,sizeof(path),"ti99-8/dsk%d.dsk",drive);
+    snprintf(path,sizeof(path),"software/ti99-8/dsk%d.dsk",drive);
     uint32_t sector = m->record,count = 1;
     const uint8_t *data = m->data;
     if (m->dataLength >= 4 && !(write && m->dataLength == SECTOR)) {               // The sector and count given.

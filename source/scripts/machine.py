@@ -29,7 +29,7 @@ PARTS = [("machine","the TMS9995, the VDP, the sound chip and the speech"),("vid
 REGISTERS = ["PC","WP","ST"] + ["R{0}".format(n) for n in range(16)]
 REGISTER_ROW = [3,8,8]
 FLAGS = ("ST","LAECVPX         ")
-START_DIRECTORY = "/ti99-8"
+START_DIRECTORY = "/software/ti99-8"
 TYPING = None
 MEMORIES = { "real":("PPEEK","PPOKE","physical memory, by its 24 bit address") }
 

@@ -76,7 +76,7 @@ static int _FreeFrom(int s) {
  */
 static int32_t _OpenImage(int drive) {
     char path[32];
-    snprintf(path,sizeof(path),"ti99-8/dsk%d.dsk",drive);
+    snprintf(path,sizeof(path),"software/ti99-8/dsk%d.dsk",drive);
     int32_t h = FSOpen(path);
     if (h < 0) return -1;
     sectors = 2;
