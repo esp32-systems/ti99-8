@@ -80,6 +80,8 @@ The settings and the cartridge are kept in `ti99_8.cfg` (in `/software/ti99-8` o
 
 ## The command line
 
+`build/ti99_8 <file>` starts a file from anywhere on the PC, and `-start <file>` one that is on the storage.
+
 On the PC, `build/ti99_8 --help` lists the options. For instance, Extended BASIC II, with a line typed in :
 
 ```
