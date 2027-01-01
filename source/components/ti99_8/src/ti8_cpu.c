@@ -28,6 +28,7 @@ static inline void _CRUWrite(uint16_t bit,bool value) {
     if (bit < 32) T9901Write(bit,value); else MEMCRUWrite(bit,value);
 }
 
+#define CPU_NO_CHIP_RAM                                                             // (It is an MP9537.)
 #include "cpu_execute.h"
 
 int TI8Execute(int cycles) { return CPUExecute(cycles); }

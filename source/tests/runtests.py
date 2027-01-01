@@ -12,7 +12,7 @@
 #
 #       runtests.py [-j n] [group ...]      All of them, or some : n at once (4)
 #
-#       cpu         The TMS9995's instructions (components/tms9995/test)
+#       cpu         The TMS9995's instructions (shared/parts/tms9995/test)
 #       memory      The decoder and mapper (tests/memory)
 #       vdp         The video chip's ports and masks (tests/vdp)
 #       turtle      The p-System's assembler and linker, making TI's Turtlegraphics again
@@ -87,7 +87,7 @@ def make(r, title, *arguments):
     return report
 
 def test_cpu(r):
-    make(r, "TMS9995 : instruction checks", os.path.join(SOURCE, "components", "tms9995", "test"))
+    make(r, "TMS9995 : instruction checks", os.path.join(SOURCE, "shared", "parts", "tms9995", "test"))
 
 def test_memory(r):
     make(r, "memory : decoder and mapper checks", os.path.join(SOURCE, "tests", "memory"))

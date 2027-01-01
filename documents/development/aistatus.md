@@ -36,7 +36,7 @@ Everything below is the notes from before, a stage at a time, newest first. File
 
 ## Stage 13 (speech, done on the PC 2026-12-19)
 
-- source/components/tms5220 : the synthesizer, new, from TI's TMS 5220 data manual (WHTech "Datasheets - TI" : TMS5220.PDF, its page 27 coding table ; the TMS5220C and TMS6100 manuals). Commands, status, the FIFO, LPC frames at 8kHz through the lattice filter. Run from the machine's loop (speech.c : a share of the samples each scan line), buffered, mixed with the SN76496 in video.c.
+- source/shared/parts/tms5220 : the synthesizer, new, from TI's TMS 5220 data manual (WHTech "Datasheets - TI" : TMS5220.PDF, its page 27 coding table ; the TMS5220C and TMS6100 manuals). Commands, status, the FIFO, LPC frames at 8kHz through the lattice filter. Run from the machine's loop (speech.c : a share of the samples each scan line), buffered, mixed with the SN76496 in video.c.
 - Bit order (worked out, and consistent with SPGET's bit reversal in gsub2.gpl) : the .vsm files hold each byte as read serially, bit 0 first ; fields are made first bit highest ; Read Byte gives the CPU the byte reversed. The FIFO's bytes are read bit 0 first too.
 - Not known, so approximated : the TMS5200's own pitch table (the TMS5220's used) and the chip's chirp (made up). Speech sounds right in length ; how close it sounds is for the user to judge. READY is not held while the chip is busy.
 - The $F840 GROMs are not text to speech (MAME's label) but the p-System's GROM library 0 (TI's equate99.asm ; the boot block the menu reads) : renamed gromP0 / GROM_P0 ; the user folded the old stage 14 (disassemble them) into the Pascal stage (now 16), with $F850 / $F860.
@@ -77,7 +77,7 @@ Everything below is the notes from before, a stage at a time, newest first. File
 - MAME's 998board.cpp is in (a directory on the owner's PC) (the user, 2026-12-18). Settled from it and the mapper's decode equation : the 4A mode SRAM is $8000-$87FF (XOP 5's workspace is $8410), sound decoded first.
 - Speed on the board : full speed, 34% busy, could reach 7.75 MHz (documents/components/memory.md).
 - The VAQUERRO dead times (GROM 5.6us, VDP 8us) are left to stages 6 and 7.
-- After the reinstall : asl / p2bin (Macroassembler AS) are not installed, so the TMS9995 checks (source/components/tms9995/test) cannot run ; and the emulator's CMake cache named /usr/bin/gmake (gone) : source/components/ti99_8/src/ti8_build/emulator was deleted to make it again.
+- After the reinstall : asl / p2bin (Macroassembler AS) are not installed, so the TMS9995 checks (source/shared/parts/tms9995/test) cannot run ; and the emulator's CMake cache named /usr/bin/gmake (gone) : source/components/ti99_8/src/ti8_build/emulator was deleted to make it again.
 
 ## Stage 3 (ROM study, done 2026-12-18)
 
@@ -92,7 +92,7 @@ Everything below is the notes from before, a stage at a time, newest first. File
 
 ## Stage 2 (CPU, done 2026-12-18)
 
-- source/components/tms9995 : the core (include/cpu_execute.h, included by the app with its memory / CRU macros), src/tms9995.c (state, interrupt lines), debugger/ (from studio4's cpu1802 debugger : breakpoints are addresses the CPU checks, tms9995.breakA / B, not patched opcodes ; new disassembler and register screen), test/ (harness.c + tests.py : asl programs, 179 checks, all pass ; in make test).
+- source/shared/parts/tms9995 : the core (include/cpu_execute.h, included by the app with its memory / CRU macros), src/tms9995.c (state, interrupt lines), debugger/ (from studio4's cpu1802 debugger : breakpoints are addresses the CPU checks, tms9995.breakA / B, not patched opcodes ; new disassembler and register screen), test/ (harness.c + tests.py : asl programs, 179 checks, all pass ; in make test).
 - Written from the TMS9995 Data Manual : documents/reference/manuals/tms9995.pdf (WHTech, a scan ; OCR'd with tesseract, the timing tables read as images). documents/tms9995.md : what is emulated and how.
 - No on-chip RAM, no decrementer (the MP9537, as MAME has it). Automatic first wait state on (one per byte access) : the 99/8 starts with READY low. The machine can add waits (tms9995.waitCycles) : for the VAQUERRO GROM / VDP waits and the mapper later.
 - The app (source/components/ti99_8/src/ti8_main.c) : the colour bars, the beep, and a benchmark loop in 64K of RAM at the real speed, logging the speed every 5s. CPU_DEBUGGER = 1.
