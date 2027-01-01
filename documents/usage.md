@@ -1,4 +1,4 @@
-# Usage
+#  Usage
 
 `install.md` is for putting a ready made version on. This is for building it, and using it.
 
@@ -25,7 +25,7 @@ It starts at the TI-99/8's title. Any key gives its menu : TI Extended BASIC II,
 
 | Key | Does |
 | --- | --- |
-| Print Screen | The menu |
+| Ctrl-F11 | The menu |
 | Scroll Lock | The debugger |
 | Ctrl-Escape | Turn it off and on |
 | Ctrl-F12 | As fast as it will go, on or off |
@@ -52,7 +52,7 @@ They are `.ti8` files (`components/cartridge.md`), in `/software/ti99-8` on the 
 
 ## The menu
 
-The machine stops while it is open. Up and down move, Return chooses, and left and right change a setting. Escape or Print Screen closes it. Gamepad 1 works it too.
+The machine stops while it is open. Up and down move, Return chooses, and left and right change a setting. Escape or Ctrl-F11 closes it. Gamepad 1 works it too.
 
 | Item | |
 | --- | --- |
@@ -92,7 +92,7 @@ build/ti99_8 -storage disks -boot a -type 'PRINT 6*7\n'
 
 ## Controlling it from the PC
 
-`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. In the Windows and Linux downloads it is beside the emulator, as `control.py`, and needs Python 3. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
 
 ```
 control.py shot   save the display, as shot.png

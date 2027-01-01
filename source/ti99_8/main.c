@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      Starts at its title screen, with no cartridge needed. It runs in real time, 60 frames a second (or 50). Scroll
-//      Lock stops it, in the debugger (the runtime's -debug starts it stopped), and Print Screen opens the menu. Its
+//      Lock stops it, in the debugger (the runtime's -debug starts it stopped), and Ctrl-F11 opens the menu. Its
 //      ROMs are read from /systems/roms/ti99-8 on the storage first.
 //
 //      In the runtime, these options can be given too (help.txt) :
@@ -136,7 +136,7 @@ int MAINPROGRAM(void) {
     #ifdef CPU_DEBUGGER
     DBGSetIdle(CTLUpdate);                                                          // Commands work in the debugger too.
     #endif
-    LOG("TI-99/8 running : Print Screen the menu, Scroll Lock the debugger");
+    LOG("TI-99/8 running : Ctrl-F11 the menu, Scroll Lock the debugger");
     while (COMAppRunning()) {
         PROFILE_START();
         CTLUpdate();                                                                // Commands from control.py

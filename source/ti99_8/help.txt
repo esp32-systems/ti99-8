@@ -16,7 +16,7 @@ For tests :
   -sound <file>    write the sound as a WAV, in the machine's time (it isn't heard)
 The keyboard is the TI-99/8's : Alt is FCTN, Escape is BACK, Insert and Delete theirs, and the cursor keys FCTN
 and E, S, D, X. Gamepads 1 and 2 are the joysticks.
-Print Screen (or F12) the menu, Scroll Lock the debugger, Ctrl-F12 turbo, Ctrl-Escape restart.
+Ctrl-F11 the menu, Scroll Lock the debugger, Ctrl-F12 turbo, Ctrl-Escape restart.
 Disks are ti99_8/dsk1 to dsk4 on the storage, or images, ti99_8/dsk1.dsk.
 Files are on the storage, or the PC (a name that is a file in the current directory, or a full path).
 Example : ti99_8 -cart "Alpiner (1982)(Texas Instruments).ti8" -boot d
