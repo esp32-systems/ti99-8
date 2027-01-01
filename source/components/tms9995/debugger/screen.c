@@ -58,14 +58,12 @@ static __attribute__((noinline)) void _Text(int col,int row,const char *text,int
     }
 }
 
-/**
- * @brief      Put a hex number in the grid.
- */
-static void _Hex(int col,int row,uint32_t value,int digits,int colour,int background) {
-    char buffer[12];
-    snprintf(buffer,sizeof(buffer),"%0*X",digits,(unsigned)value);
-    _Text(col,row,buffer,colour,background);
-}
+#define DBG_OWN_LowerCase
+#define DBG_OWN_Fields
+#define DBG_NO_LowerCase
+#define DBG_NO_Fields
+static uint64_t frameStart = 0;                                                     // The cycle count when this frame began
+#include "debugger_screen_shared.h"
 
 /**
  * @brief      A register : its name, then its value.
@@ -74,8 +72,6 @@ static void _Register(int col,int row,const char *name,uint32_t value,int digits
     _Text(col,row,name,DBG_ADDRESS,DBG_BACKGROUND);
     _Hex(col + strlen(name) + 1,row,value,digits,DBG_DATA,DBG_BACKGROUND);
 }
-
-static uint64_t frameStart = 0;                                                     // The cycle count when this frame began
 
 /**
  * @brief      The machine calls this when each frame begins.
