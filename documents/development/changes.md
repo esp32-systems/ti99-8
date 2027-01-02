@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 2nd January 2027 : version 1.7
+
+- **`MOV R0,*R0+` and its like store the register as it was**, not after it has been increased : the same for every instruction that reads a register and then uses it with `*R+`. It was found by MDEX, on the Powertran Cortex, which has the same TMS9995.
+
 ## 1st January 2027 : version 1.6
 
 - **Ctrl-F11 opens the menu**, and closes it. It was Print Screen, which Windows and Linux use for a picture of the screen. Print Screen is now an ordinary key.
